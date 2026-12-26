@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- VERSION: V1b. Talk With Us: AI chat first, ticket form fallback. Pairs with CSTalkCode_V1a.gs. Rename to index.html when uploading to GitHub Pages. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Talk With Us | Hanul Services</title>
+<meta name="description" content="Ask Hanul Services about cargo, money transfers, orders, purchasing and ticketing assistance. Chat for a quick answer or send our team a ticket.">
+<link rel="canonical" href="https://help.hanulservices.com/">
+<meta name="theme-color" content="#27a9e1">
+<meta property="og:type" content="website"><meta property="og:title" content="Talk With Us | Hanul Services"><meta property="og:url" content="https://help.hanulservices.com/">
+<link rel="icon" href="https://storage.tally.so/01e7150f-4635-4506-a3f3-3de82b327cc0/unnamed.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--primary:#27a9e1;--blue:#1d75bd;--bg:#f1f2f2;--text:#1c1c1c;--body:#231f20;--muted:#58595b;--line:#c7eafb;--pale:#eaf6fd;--warn:#fffbeb;--warn-b:#fcd34d;--ok:#ecfdf5;--ok-b:#6ee7b7;--err:#dc2626}
+*{box-sizing:border-box}html,body{margin:0}
+body{font-family:'Poppins',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--body);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+a{color:var(--blue)}
+header{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--primary)}
+header img{flex:none;width:38px;height:38px;border-radius:9px;background:#fff;object-fit:contain;padding:3px}
+header .t{flex:1;min-width:0}header b{display:block;font-size:clamp(14px,4vw,18px);color:#fff;line-height:1.15}
+header small{display:block;color:#fff;font-size:12px}
+.wrap{max-width:720px;margin:0 auto;padding:14px}
+.sec{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(29,117,189,.06)}
+.chat{display:flex;flex-direction:column;height:calc(100dvh - 100px);min-height:420px;padding:0;overflow:hidden}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:88%;padding:10px 13px;border-radius:16px;font-size:15px;overflow-wrap:anywhere;white-space:pre-wrap}
+.m.a{align-self:flex-start;background:var(--pale);border:1px solid var(--line);border-bottom-left-radius:5px}
+.m.u{align-self:flex-end;background:var(--primary);color:#fff;border-bottom-right-radius:5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--blue);color:var(--blue);background:#fff;border-radius:99px;padding:7px 12px;font:inherit;font-size:13.5px;cursor:pointer}
+.chip:hover{background:var(--blue);color:#fff}
+.dots::after{content:"●●●";letter-spacing:3px;color:var(--blue);animation:bl 1s infinite alternate}@keyframes bl{to{opacity:.2}}
+.comp{display:flex;gap:8px;padding:10px 12px 6px;border-top:1px solid var(--line)}
+input[type=text],input[type=email],input[type=tel],select,textarea{width:100%;font:inherit;font-size:16px;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--text);outline:0}
+input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(39,169,225,.2)}
+.comp textarea{resize:none;height:46px;max-height:120px}
+.btn{border:0;border-radius:12px;padding:11px 18px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+.btn.p{background:var(--primary);color:#fff}.btn.p:hover{background:var(--blue)}
+.btn.o{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}
+.btn.sm{padding:6px 12px;font-size:13px;white-space:nowrap}.btn.full{width:100%}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.fine{font-size:11.5px;color:var(--muted);padding:0 12px 10px;text-align:center}
+h2{margin:0 0 6px;font-size:19px;color:var(--text)}
+.f{margin-bottom:14px}.f label.l{display:block;font-size:14px;font-weight:500;margin-bottom:6px}
+.f small{color:var(--muted)}
+textarea#tMsg{min-height:130px;resize:vertical}
+.err{color:var(--err);font-size:13px;margin-top:5px}.err:empty{display:none}
+.f.bad input,.f.bad select,.f.bad textarea{border-color:var(--err)}
+.chk{display:flex;gap:10px;font-size:13.5px}.chk input{width:20px;height:20px;flex:none;accent-color:var(--primary)}
+.drop{display:block;border:2px dashed #9ec9e6;border-radius:14px;padding:14px;text-align:center;color:var(--muted);cursor:pointer;font-size:14px}.drop input{display:none}
+.pv{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.pv div{position:relative}.pv img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.pv button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#111827;color:#fff;cursor:pointer}
+.note{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:13.5px;background:var(--pale)}
+.done{text-align:center;padding:30px 18px}.done h2{color:var(--primary)}
+.ref{display:inline-block;margin:10px 0;padding:8px 16px;border-radius:12px;background:var(--pale);border:1px solid var(--line);font-weight:600;color:var(--blue)}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.hp{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<header>
+  <img src="https://storage.tally.so/01e7150f-4635-4506-a3f3-3de82b327cc0/unnamed.png" alt="Hanul Services" onerror="this.style.display='none'">
+  <div class="t"><b>Talk With Us</b><small id="status">Hanul Services</small></div>
+</header>
+<main class="wrap">
+
+  <section class="sec chat" id="vChat">
+    <div class="bar"><span style="white-space:nowrap">AI Assistant</span><span><button class="btn o sm" id="reset" type="button">New chat</button> <button class="btn p sm" id="toTicket" type="button">Send a ticket</button></span></div>
+    <div class="log" id="log" aria-live="polite"></div>
+    <form class="comp" id="comp">
+      <textarea id="msg" maxlength="800" placeholder="Type your question…" aria-label="Your question" rows="1"></textarea>
+      <button class="btn p" id="send" type="submit">Send</button>
+    </form>
+    <div class="fine">AI (Google Gemini) can make mistakes. Please don't type passwords, OTPs, bank or ID numbers. <a href="https://www.hanulservices.com/privacy-policy" target="_blank" rel="noopener">Privacy</a> · <a href="https://hanulservices.channel.io/home" target="_blank" rel="noopener">Live chat</a></div>
+  </section>
+
+  <section class="sec" id="vTicket" hidden>
+    <button class="btn o sm" id="back" type="button">‹ Back to chat</button>
+    <h2 style="margin-top:12px">Send us a ticket</h2>
+    <div class="note">Average reply: about 15 minutes during working hours (8AM–12PM, 1PM–5PM, 8PM–10PM PHT). It can take longer off-hours, weekends and holidays.</div>
+    <form id="tForm" novalidate>
+      <div class="f" data-f="name"><label class="l" for="tName">Name</label><input type="text" id="tName" autocomplete="name" maxlength="80"><div class="err"></div></div>
+      <div class="f" data-f="email"><label class="l" for="tEmail">Email <small>(we reply here)</small></label><input type="email" id="tEmail" autocomplete="email" autocapitalize="off" maxlength="120"><div class="err"></div></div>
+      <div class="f" data-f="topic"><label class="l" for="tTopic">Topic</label><select id="tTopic"></select><div class="err"></div></div>
+      <div class="f"><label class="l" for="tRef">Reference / Request No. <small>(optional)</small></label><input type="text" id="tRef" maxlength="60"></div>
+      <div class="f" data-f="msg"><label class="l" for="tMsg">Question/s</label><textarea id="tMsg" maxlength="3000" placeholder="Please tell us in detail."></textarea><div class="err"></div></div>
+      <div class="f"><label class="drop">📎 Add photos (only if necessary, up to 5, JPG/PNG)<input type="file" id="tFiles" accept="image/jpeg,image/png" multiple></label><div class="pv" id="pv"></div></div>
+      <div class="f" data-f="agree"><label class="chk"><input type="checkbox" id="tAgree"><span>I agree that Hanul Services may use these details to answer my concern, as described in the <a href="https://www.hanulservices.com/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label><div class="err"></div></div>
+      <input class="hp" type="text" id="tCode" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="err" id="formErr" style="margin-bottom:8px"></div>
+      <button class="btn p full" id="tSend" type="submit">Submit ›</button>
+    </form>
+  </section>
+
+  <section class="sec done" id="vDone" hidden>
+    <h2>Your message has been received!</h2>
+    <div class="ref" id="ref"></div>
+    <p>Please wait for our reply by email. Keep your ticket number.</p>
+    <div class="row"><button class="btn o" id="again" type="button">Back to chat</button><a class="btn p" href="https://www.hanulservices.com">Go to website ›</a></div>
+  </section>
+</main>
+<script>
+/* =====================  CONFIG – EDIT THESE  ===================== */
+const CFG = {
+  // Web-app /exec URL of the HS-CSTalk Apps Script. '' = demo mode (nothing is sent).
+  SUBMIT_URL: 'https://script.google.com/macros/s/AKfycbyGyEMuOqc1R34CQ7mxUawl7jYH5skE0PKtLezvYBfLFVHdcmAThT47MoIGri9z93Ytnw/exec',
+  // Your LiveData.gs web app (only "status" is shown in the header). '' = off.
+  STATUS_URL: 'https://script.google.com/macros/s/AKfycby_5Qcag-wrqH01WglQfvwH4K9_0m1R2P-NkA1T2Eao3jQ4aEjKessitFGlbgdRCjYQGA/exec',
+  MAX_FILES: 5
+};
+/* Keep this list the same as TOPICS in the Apps Script. The key works as a deep link: ?topic=medicine */
+const TOPICS = {
+  batch:'📦 Track My Batch', payment:'💳 Payment & Billing', air:'✈️ Air Cargo', sea:'🚢 Sea Cargo',
+  transfer:'💸 Money Transfer', order:'💿 Direct Order', buy:'🛒 Purchasing (PasaBUY)', ticket:'🎫 Ticketing Assistance',
+  medicine:'💊 Medicine Order Assistance', warehouse:'📍 Warehouse Addresses', damage:'⚠️ Damaged/Missing Item',
+  address:'📝 Address Change', other:'❓ Other'
+};
+const $ = s => document.querySelector(s);
+const store = {get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}}, set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const sid = store.get('hs_sid') || Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('hs_sid', sid);
+let chat = store.get('hs_chat') || [], busy = false, files = [], sug = {topic:'', summary:''};
+
+async function api(body){
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 45000);
+  try {
+    const r = await fetch(CFG.SUBMIT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(body), signal:c.signal});
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error || 'Something went wrong');
+    return j;
+  } finally { clearTimeout(t); }
+}
+
+/* ---------- chat ---------- */
+// Only links to our own sites (and our live chat) become clickable.
+function linkify(el, text){
+  String(text).replace(/\*\*/g,'').split(/(https:\/\/[^\s<>()]+[^\s<>().,!?;:])/g).forEach((part, i) => {
+    let ok = false;
+    if (i % 2) { try { const h = new URL(part).hostname; ok = h === 'hanulservices.com' || h.endsWith('.hanulservices.com') || h === 'hanulservices.channel.io'; } catch(e){} }
+    if (ok) { const a = document.createElement('a'); a.href = part; a.target = '_blank'; a.rel = 'noopener'; a.textContent = part.replace('https://',''); el.appendChild(a); }
+    else el.appendChild(document.createTextNode(part));
+  });
+}
+function bubble(role, text){
+  const d = document.createElement('div'); d.className = 'm ' + (role === 'user' ? 'u' : 'a'); linkify(d, text); $('#log').appendChild(d); return d;
+}
+function chips(list){
+  const w = document.createElement('div'); w.className = 'chips';
+  list.forEach(([label, fn]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = label; b.onclick = () => { if (!busy) fn(); }; w.appendChild(b); });
+  $('#log').appendChild(w);
+}
+const down = () => { $('#log').scrollTop = $('#log').scrollHeight; };
+function renderChat(){
+  $('#log').textContent = '';
+  bubble('a', "Annyeong! 👋 I'm Hanul's AI assistant. Ask me in English, Tagalog or Korean. If I can't solve it, I'll help you send our team a ticket.");
+  if (!chat.length) chips([
+    ['📦 Track my batch', () => ask('How can I track my batch?')],
+    ['💸 Rates today', () => ask('What are your exchange rates today?')],
+    ['✈️ Air vs 🚢 Sea', () => ask('What is the difference between your air cargo and sea cargo?')],
+    ['💊 Medicine order', () => ask('How does Medicine Order Assistance work?')],
+    ['⚠️ Damaged or missing', () => ask('My item is damaged or missing. What should I do?')],
+    ['🧑 Talk to a person', () => openTicket()]
+  ]);
+  chat.forEach(m => bubble(m.role, m.text));
+  down();
+}
+async function ask(text){
+  text = text.trim(); if (!text || busy) return;
+  busy = true; $('#send').disabled = true; $('#msg').value = '';
+  const history = chat.slice(-8);
+  chat.push({role:'user', text}); renderChat();
+  const wait = bubble('a', ''); wait.classList.add('dots'); down();
+  let res;
+  try {
+    res = CFG.SUBMIT_URL ? await api({action:'chat', sid, message:text, history})
+      : {reply:'Demo mode: the AI is not connected yet. You can still try the ticket form.', handoff:true, topic:'other', summary:text, suggestions:[]};
+  } catch(e) {
+    res = {reply:"Sorry, I can't answer right now. Please send a ticket and our team will reply.", handoff:true, topic:'other', summary:text, suggestions:[]};
+  }
+  sug = {topic: res.topic || '', summary: res.summary || text};
+  chat.push({role:'model', text:res.reply}); store.set('hs_chat', chat.slice(-30)); renderChat();
+  const next = (res.suggestions || []).slice(0,3).map(s => [s, () => ask(s)]);
+  if (res.handoff) next.unshift(['📝 Send this to our team', () => openTicket()]);
+  if (next.length) chips(next);
+  // show the start of the new answer
+  const all = document.querySelectorAll('.m.a'); $('#log').scrollTop = all[all.length-1].offsetTop - $('#log').offsetTop - 60;
+  busy = false; $('#send').disabled = false;
+}
+$('#comp').onsubmit = e => { e.preventDefault(); ask($('#msg').value); };
+$('#msg').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); ask($('#msg').value); } };
+$('#reset').onclick = () => { if (busy) return; chat = []; sug = {topic:'',summary:''}; store.set('hs_chat', chat); renderChat(); };
+
+/* ---------- ticket ---------- */
+const view = v => ['vChat','vTicket','vDone'].forEach(id => $('#'+id).hidden = id !== v);
+function openTicket(){
+  if (sug.topic && TOPICS[sug.topic]) $('#tTopic').value = sug.topic;
+  if (!$('#tMsg').value.trim()) $('#tMsg').value = sug.summary || chat.filter(m => m.role === 'user').slice(-3).map(m => m.text).join('\n');
+  view('vTicket'); window.scrollTo(0,0);
+}
+$('#toTicket').onclick = openTicket;
+$('#back').onclick = () => view('vChat');
+$('#again').onclick = () => view('vChat');
+$('#tTopic').innerHTML = '<option value="">Select a topic…</option>' + Object.entries(TOPICS).map(([k,v]) => `<option value="${k}">${v}</option>`).join('');
+
+function drawFiles(){
+  $('#pv').textContent = '';
+  files.forEach((f,i) => {
+    const d = document.createElement('div'), img = document.createElement('img'), x = document.createElement('button');
+    img.src = 'data:image/jpeg;base64,' + f.data; img.alt = f.name; x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label','Remove');
+    x.onclick = () => { files.splice(i,1); drawFiles(); }; d.append(img,x); $('#pv').appendChild(d);
+  });
+}
+const shrink = file => new Promise((res, rej) => {
+  const url = URL.createObjectURL(file), im = new Image();
+  im.onload = () => {
+    const s = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+    c.width = Math.round(im.width*s); c.height = Math.round(im.height*s);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0,0,c.width,c.height); x.drawImage(im,0,0,c.width,c.height);
+    URL.revokeObjectURL(url); res({name:file.name.replace(/\.[^.]+$/,'')+'.jpg', data:c.toDataURL('image/jpeg',.8).split(',')[1]});
+  };
+  im.onerror = rej; im.src = url;
+});
+$('#tFiles').onchange = async e => {
+  for (const f of [...e.target.files]) {
+    if (files.length >= CFG.MAX_FILES || !/^image\/(jpeg|png)$/.test(f.type)) continue;
+    try { files.push(await shrink(f)); } catch(err){}
+  }
+  e.target.value = ''; drawFiles();
+};
+function setErr(k, msg){ const f = document.querySelector(`[data-f="${k}"]`); f.classList.toggle('bad', !!msg); f.querySelector('.err').textContent = msg; }
+$('#tForm').onsubmit = async e => {
+  e.preventDefault();
+  if ($('#tSend').disabled) return;
+  const d = {action:'ticket', sid, name:$('#tName').value.trim(), email:$('#tEmail').value.trim(), topic:$('#tTopic').value,
+    refNo:$('#tRef').value.trim(), message:$('#tMsg').value.trim(), code:$('#tCode').value, files,
+    chat:chat.slice(-10)};
+  const errs = {
+    name: d.name ? '' : 'Please enter your name.',
+    email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email) ? '' : 'Please enter a valid email.',
+    topic: d.topic ? '' : 'Please choose a topic.',
+    msg: d.message.length >= 5 ? '' : 'Please tell us your question.',
+    agree: $('#tAgree').checked ? '' : 'Please tick this to continue.'
+  };
+  Object.entries(errs).forEach(([k,v]) => setErr(k,v));
+  const bad = Object.keys(errs).find(k => errs[k]);
+  if (bad) { document.querySelector(`[data-f="${bad}"]`).scrollIntoView({behavior:'smooth', block:'center'}); return; }
+  $('#formErr').textContent = ''; $('#tSend').disabled = true; $('#tSend').textContent = 'Sending…';
+  try {
+    const r = CFG.SUBMIT_URL ? await api(d) : {ref:'DEMO-0000 (nothing was sent)'};
+    $('#ref').textContent = 'Ticket No. ' + r.ref; $('#tForm').reset(); files = []; drawFiles(); view('vDone'); window.scrollTo(0,0);
+  } catch(err) {
+    $('#formErr').textContent = "We couldn't send your ticket (" + err.message + "). Please try again.";
+  }
+  $('#tSend').disabled = false; $('#tSend').textContent = 'Submit ›';
+};
+
+/* ---------- start ---------- */
+renderChat();
+const qs = new URLSearchParams(location.search), qt = qs.get('topic');
+if (TOPICS[qt]) { sug.topic = qt; $('#tTopic').value = qt; }
+if (qs.get('view') === 'ticket') openTicket();
+if (CFG.STATUS_URL) fetch(CFG.STATUS_URL).then(r => r.json()).then(j => { if (j.status) $('#status').textContent = 'Current Status: ' + j.status; }).catch(() => {});
+</script>
+</body>
+</html>
