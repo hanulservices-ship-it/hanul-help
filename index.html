@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- VERSION: V1c. Talk With Us: AI chat first, ticket form fallback. Pairs with CSTalkCode_V1c.gs. Rename to index.html when uploading to GitHub Pages. -->
+<!-- VERSION: V1e. Talk With Us: AI chat first, ticket form fallback. Pairs with CSTalkCode_V1e.gs. Rename to index.html when uploading to GitHub Pages. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Talk With Us | Hanul Services</title>
@@ -37,7 +37,7 @@ header small{display:block;color:#fff;font-size:12px}
 .comp{display:flex;gap:8px;padding:10px 12px 6px;border-top:1px solid var(--line)}
 input[type=text],input[type=email],input[type=tel],select,textarea{width:100%;font:inherit;font-size:16px;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--text);outline:0}
 input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(39,169,225,.2)}
-.comp textarea{resize:none;height:46px;max-height:120px}
+.comp textarea{resize:none;height:50px;max-height:120px;overflow-y:hidden;scrollbar-width:none;line-height:24px}.comp textarea::-webkit-scrollbar{display:none}
 .btn{border:0;border-radius:12px;padding:11px 18px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
 .btn.p{background:var(--primary);color:#fff}.btn.p:hover{background:var(--blue)}
 .btn.o{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}
@@ -62,36 +62,60 @@ textarea#tMsg{min-height:130px;resize:vertical}
 .mini{display:flex;flex-direction:column;gap:8px;flex:none}.chips{flex:none}.m{flex:none}
 .rate{align-items:center;font-size:12.5px;color:var(--muted)}.rate .chip{padding:3px 10px}
 .pdf{display:grid;place-items:center;width:64px;height:64px;border-radius:10px;border:1px solid var(--line);background:var(--pale);color:var(--blue);font-weight:600}
+/* V1e */
+@media(max-width:720px){#main{padding:0}#vChat{border:0;border-radius:0;box-shadow:none;height:calc(100dvh - 66px)}#vTicket,#vDone{margin:12px}}
+.sugq{display:flex;flex-direction:column;gap:6px;padding:8px 12px 0}.sugq button{text-align:left;font:inherit;font-size:13.5px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--pale);color:var(--blue);cursor:pointer}
+.comp .btn{flex:none}#menuBtn{padding:11px 13px}
+.peek{position:fixed;right:0;top:118px;z-index:20;display:flex;align-items:center;gap:8px;max-width:88vw;border:1px solid var(--line);border-right:0;border-radius:14px 0 0 14px;background:#fff;box-shadow:0 4px 16px rgba(29,117,189,.22);padding:8px 12px 8px 10px;font:inherit;font-size:13px;color:var(--text);text-align:left;cursor:pointer;transform:translateX(calc(100% - 40px));transition:transform .45s}
+.peek.out{transform:none}.peek .dot{flex:none;font-size:18px;display:inline-block}.peek small{display:block;color:var(--muted)}
+.dot.e-ok{animation:pulse 1.8s ease-in-out infinite}.dot.e-warn{animation:blink .9s steps(2,start) infinite}.dot.e-sleep{animation:snooze 3s ease-in-out infinite}.dot.e-break{animation:bob 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.8)}}@keyframes blink{0%,100%{opacity:1}50%{opacity:.12}}@keyframes snooze{0%,100%{opacity:.35;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}@keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-2px) rotate(-10deg)}}
+.dd{position:relative}.dd>button{width:100%;display:flex;justify-content:space-between;align-items:center;font:inherit;font-size:16px;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--text);text-align:left;cursor:pointer}.dd>button::after{content:"⌄";color:var(--blue);font-weight:700}
+.dd .list{position:absolute;left:0;right:0;z-index:25;margin-top:4px;max-height:260px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.14)}.dd .list button,.sugm button{display:block;width:100%;text-align:left;font:inherit;font-size:14.5px;padding:11px 14px;border:0;border-bottom:1px solid var(--pale);background:#fff;color:var(--text);cursor:pointer}
+.f.bad .dd>button{border-color:var(--err)}
+.sugm{margin-top:4px;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.ov{position:fixed;inset:0;background:rgba(28,28,28,.45);display:grid;place-items:center;z-index:60;padding:16px}.modal{background:#fff;border-radius:16px;padding:22px;width:min(100%,380px);text-align:center;display:grid;gap:10px}
+.pbar{height:6px;background:var(--line);border-radius:99px;overflow:hidden}.pbar i{display:block;height:100%;width:8%;background:var(--primary);transition:width .9s ease}
+.warn{background:var(--warn);border-color:var(--warn-b)}
 </style>
 </head>
 <body>
 <header>
   <img src="https://storage.tally.so/01e7150f-4635-4506-a3f3-3de82b327cc0/unnamed.png" alt="Hanul Services" onerror="this.style.display='none'">
-  <div class="t"><b>Talk With Us</b><small id="status">Hanul Services</small></div>
+  <div class="t"><b>Talk With Us</b><small>Hanul Services</small></div>
 </header>
-<main class="wrap">
+<button type="button" class="peek" id="peek" aria-live="polite"><span class="dot" id="pkE">🟢</span><span><b id="pkT"></b><small id="pkN" hidden></small></span></button>
+<main class="wrap" id="main">
 
   <section class="sec chat" id="vChat">
     <div class="bar"><span style="white-space:nowrap">AI Assistant</span><span><button class="btn o sm" id="reset" type="button">New chat</button> <button class="btn p sm" id="toTicket" type="button">Send a ticket</button></span></div>
     <div class="log" id="log" aria-live="polite"></div>
+    <div class="sugq" id="sugq" hidden></div>
     <form class="comp" id="comp">
+      <button class="btn o" id="menuBtn" type="button" aria-label="Menu">☰</button>
       <textarea id="msg" maxlength="800" placeholder="Type your question…" aria-label="Your question" rows="1"></textarea>
       <button class="btn p" id="send" type="submit">Send</button>
     </form>
-    <div class="fine">AI (Google Gemini) can make mistakes. Please don't type passwords, OTPs, bank or ID numbers. <a href="https://www.hanulservices.com/privacy-policy" target="_blank" rel="noopener">Privacy</a> · <a href="#" id="liveLink">Chat with our team</a></div>
+    <div class="fine">AI can make mistakes. Please don't type passwords, OTPs, bank or ID numbers.</div>
   </section>
 
   <section class="sec" id="vTicket" hidden>
     <button class="btn o sm" id="back" type="button">‹ Back to chat</button>
     <h2 style="margin-top:12px">Send us a ticket</h2>
+    <button class="btn o full" id="liveTop" type="button" style="margin-bottom:12px" hidden>💬 Chat with our team now</button>
     <div class="note">We're open 8AM–10PM PHT (breaks 11:30AM–12:29PM, 5PM–6:29PM, 7PM–7:59PM). Usual reply time is about 15 minutes during working hours.</div>
     <form id="tForm" novalidate>
       <div class="f" data-f="name"><label class="l" for="tName">Name</label><input type="text" id="tName" autocomplete="name" maxlength="80"><div class="err"></div></div>
-      <div class="f" data-f="email"><label class="l" for="tEmail">Email <small>(we reply here)</small></label><input type="email" id="tEmail" autocomplete="email" autocapitalize="off" maxlength="120"><div class="err"></div></div>
+      <div class="f" data-f="email"><label class="l" for="tEmail">Email <small>(we reply here)</small></label><input type="email" id="tEmail" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="120"><div class="sugm" id="emailSug" hidden></div><div class="err"></div></div>
       <div class="f" data-f="topic"><label class="l" for="tTopic">Topic</label><select id="tTopic"></select><div class="err"></div></div>
       <div class="f" data-f="ref"><label class="l" for="tRef">Reference / Request No. <small id="refHint">(optional)</small></label><input type="text" id="tRef" maxlength="60"><label class="chk" id="noRefW" hidden style="margin-top:8px"><input type="checkbox" id="noRef"><span>I don't have one</span></label><div class="err"></div></div>
+      <div class="note warn" id="dupe" hidden></div>
+      <div class="note" id="tip" hidden></div>
+      <div class="f" data-f="amount" id="fAmount" hidden><label class="l" for="tAmount">Amount paid</label><input type="text" id="tAmount" inputmode="decimal" maxlength="20" placeholder="e.g. 1,500 PHP"><div class="err"></div></div>
+      <div class="f" data-f="paid" id="fPaid" hidden><label class="l" for="tPaid">Date paid</label><input type="text" id="tPaid" maxlength="30" placeholder="e.g. Dec 27, 2:00 PM"><div class="err"></div></div>
+      <div class="f" data-f="addr" id="fAddr" hidden><label class="l" for="tAddr">New address</label><textarea id="tAddr" maxlength="400" rows="3"></textarea><div class="err"></div></div>
       <div class="f" data-f="msg"><label class="l" for="tMsg">Question/s</label><textarea id="tMsg" maxlength="3000" placeholder="Please tell us in detail."></textarea><div class="err"></div></div>
-      <div class="f"><label class="drop">📎 Add photos or PDF (only if necessary, up to 5)<input type="file" id="tFiles" accept="image/jpeg,image/png,application/pdf" multiple></label><div class="pv" id="pv"></div><div class="err" id="fileErr"></div></div>
+      <div class="f" data-f="files"><label class="drop">📎 <span id="dropTxt">Add photos or PDF (only if necessary, up to 5)</span><input type="file" id="tFiles" accept="image/jpeg,image/png,application/pdf" multiple></label><div class="pv" id="pv"></div><div class="err" id="fileErr"></div><div class="err"></div></div>
       <div class="f" data-f="agree"><label class="chk"><input type="checkbox" id="tAgree"><span>I agree that Hanul Services may use these details to answer my concern, as described in the <a href="https://www.hanulservices.com/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label><div class="err"></div></div>
       <input class="hp" type="text" id="tCode" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div class="err" id="formErr" style="margin-bottom:8px"></div>
@@ -103,9 +127,12 @@ textarea#tMsg{min-height:130px;resize:vertical}
     <h2>Your message has been received!</h2>
     <div class="ref" id="ref"></div>
     <p>We emailed you a confirmation (check spam too). Our reply will come by email. Keep your ticket number.</p>
+    <p id="doneWhen"></p>
     <div class="row"><button class="btn o" id="again" type="button">Back to chat</button><a class="btn p" href="https://www.hanulservices.com">Go to website ›</a></div>
   </section>
 </main>
+<div class="ov" id="resume" hidden><div class="modal"><b>You have an unsent ticket. Continue?</b><small>Photos and files need to be added again.</small><button class="btn p" id="resYes" type="button">Continue</button><button class="btn o" id="resNo" type="button">Start again</button></div></div>
+<div class="ov" id="prog" hidden><div class="modal"><b id="progT">Sending your message…</b><div class="pbar"><i id="progB"></i></div></div></div>
 <script>
 /* =====================  CONFIG – EDIT THESE  ===================== */
 const CFG = {
@@ -127,7 +154,36 @@ const $ = s => document.querySelector(s);
 const store = {get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}}, set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const sid = store.get('hs_sid') || Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('hs_sid', sid);
 let chat = store.get('hs_chat') || [], busy = false, files = [], sug = {topic:''}, faq = store.get('hs_faq') || [], reqId = '';
-const NEED_REF = ['batch','payment','damage','address'];
+const NEED_REF = ['batch','payment','damage','address','order'];
+const FORMS = [['💸 Money Transfer','https://transfer.hanulservices.com'],['💳 Pay Hanul','https://pay.hanulservices.com'],['💿 Direct Order','https://order.hanulservices.com'],['🛒 Purchasing','https://buy.hanulservices.com'],['✈️ Air Cargo','https://aircargo.hanulservices.com'],['🚢 Sea Cargo','https://seacargo.hanulservices.com'],['🎫 Ticketing','https://ticketassist.hanulservices.com'],['📦 Tracker','https://track.hanulservices.com']];
+const FORM_FOR = {'Money Transfer':0,transfer:0,'Paying Hanul':1,payment:1,'Direct Order':2,order:2,'Purchasing':3,buy:3,'Air Cargo':4,air:4,'Sea Cargo':5,sea:5,'Ticketing':6,ticket:6,batch:7};
+const TIPS = {batch:'Tell us the batch date or order number and what you ordered.', payment:'Attach your proof of payment.', air:'Add your tracking numbers and parcel weight if you have them.', sea:'Add the box size and your area.',
+  transfer:'Add the amount, the receiver bank and your proof of payment.', order:'Add your order number and the item name.', buy:'Paste the product link.', ticket:'Add your ticketing reference number.', warehouse:'Tell us which service you are using.',
+  damage:'Attach clear photos of the item and packaging. If you have an unboxing video, paste its Google Drive link.', address:'Changes after dispatch may cost extra. Changes after export void parcel insurance.'};
+let notice = {text:'', closed:false}, liveStatus = '', downs = 0;
+
+/* ---------- open / break / closed (PHT) ---------- */
+function state(){
+  const d = new Date(Date.now() + 8*3600e3), m = d.getUTCHours()*60 + d.getUTCMinutes();
+  if (notice.closed) return {e:'🔴', c:'e-warn', t:'Closed today for a holiday', open:false, when:'when we reopen'};
+  if (m < 480 || m >= 1320) return {e:'💤', c:'e-sleep', t:'Closed, back at 8:00 AM', open:false, when:'after 8:00 AM'};
+  const br = [[690,750,'12:30 PM'],[1020,1110,'6:30 PM'],[1140,1200,'8:00 PM']].find(x => m >= x[0] && m < x[1]);
+  if (br) return {e:'☕', c:'e-break', t:'On break, back at ' + br[2], open:false, when:'after ' + br[2]};
+  if (liveStatus.startsWith('🟡')) return {e:'🟡', c:'e-warn', t:'Busy, replies may be slower', open:true};
+  return {e:'🟢', c:'e-ok', t:"We're open", open:true};
+}
+let peekTimer, lastPeek = '';
+function peekOut(){ $('#peek').classList.add('out'); clearTimeout(peekTimer); peekTimer = setTimeout(() => $('#peek').classList.remove('out'), 5000); }
+function status(){
+  const s = state(), key = s.t + notice.text;
+  $('#pkE').textContent = s.e; $('#pkE').className = 'dot ' + s.c; $('#pkT').textContent = s.t;
+  $('#pkN').textContent = notice.text ? '📢 ' + notice.text : ''; $('#pkN').hidden = !notice.text;
+  $('#liveTop').hidden = !s.open;
+  if (key !== lastPeek) { lastPeek = key; peekOut(); }
+}
+const teamChip = () => state().open ? ['💬 Chat with our team', live] : ['📝 Leave a ticket for our team', () => openTicket()];
+const formChip = key => { const i = FORM_FOR[key]; return i === undefined ? null : [i === 7 ? 'Open the Tracker ›' : 'Open ' + FORMS[i][0].replace(/^\S+ /,'') + ' form ›', () => window.open(FORMS[i][1], '_blank', 'noopener')]; };
+function formsMenu(){ bubble('a', 'Which one do you need?'); chips(FORMS.map(f => [f[0], () => window.open(f[1], '_blank', 'noopener')])); down(); }
 const newId = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
 
 async function api(body){
@@ -169,31 +225,30 @@ function renderChat(){
 function home(){
   chips([
     ['📦 Track my order', trackForm],
-    ['⚡ Quick answers', categories],
-    ['💸 Rates today', () => ask('What are your exchange rates today?')],
+    ['💱 Rates today', () => ask('What are your exchange rates today?')],
+    ['🗂️ Open a form', formsMenu],
     ['🧾 Check my ticket', statusForm],
-    ['💬 Chat with our team', live],
+    ...(state().open ? [['💬 Chat with our team', live]] : []),
     ['📝 Send a ticket', () => openTicket()]
   ]);
 }
 /* ---------- quick answers: from your KB sheet, no AI needed ---------- */
 function say(role, text){ chat.push({role, text}); store.set('hs_chat', chat.slice(-30)); return bubble(role, text); }
 let faqLoad = null;
-const loadFaq = () => faqLoad || (faqLoad = !CFG.SUBMIT_URL ? Promise.resolve() : api({action:'faq'}).then(r => { faq = r.faq; store.set('hs_faq', faq); }).catch(() => { faqLoad = null; }));
-async function categories(){
-  if (!faq.length) { const w = bubble('a', ''); w.classList.add('dots'); down(); await loadFaq(); w.remove(); }
-  if (!faq.length) { bubble('a', "Quick answers didn't load. Please type your question below."); down(); return; }
-  bubble('a', 'Choose a topic:');
-  chips([...new Set(faq.map(r => r[0]))].map(c => [c, () => questions(c)])); down();
-}
-function questions(c){
-  bubble('a', c + ': what would you like to know?');
-  chips([...faq.filter(r => r[0] === c).map(r => [r[1], () => answer(r)]), ['‹ Topics', categories]]); down();
-}
+const loadFaq = () => faqLoad || (faqLoad = !CFG.SUBMIT_URL ? Promise.resolve() : api({action:'faq'}).then(r => { faq = r.faq; store.set('hs_faq', faq); notice = r.notice || notice; status(); }).catch(() => { faqLoad = null; }));
 function answer(r){
-  say('user', r[1]); const d = say('model', r[2]); rating(r[1], r[2]);
-  chips([['More ' + r[0], () => questions(r[0])], ['‹ Topics', categories], ['📝 Send a ticket', () => openTicket()]]);
+  $('#sugq').hidden = true; $('#msg').value = ''; grow();
+  say('user', r[1]); renderChat(); const all = document.querySelectorAll('.m.a'), d = say('model', r[2]); rating(r[1], r[2]);
+  const f = formChip(r[0]); chips([...(f ? [f] : []), ['📝 Send a ticket', () => openTicket()]]);
   showStart(d);
+}
+const STOP = new Set('the a an is are do does i my you your how what when can to of for and or in on it me we ko ang po ba sa ng magkano'.split(' '));
+function suggest(){
+  const words = $('#msg').value.toLowerCase().match(/[a-z0-9]{3,}/g), box = $('#sugq'); box.textContent = '';
+  const keys = (words || []).filter(w => !STOP.has(w));
+  const hits = !keys.length ? [] : faq.map(r => { const q = (r[0] + ' ' + r[1]).toLowerCase(); return [keys.filter(w => q.includes(w)).length, r]; }).filter(x => x[0] === keys.length).slice(0,3);
+  hits.forEach(([, r]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = r[1]; b.onclick = () => { if (!busy) answer(r); }; box.appendChild(b); });
+  box.hidden = !hits.length;
 }
 function rating(q, a){
   const w = document.createElement('div'); w.className = 'chips rate'; w.append('Helpful?');
@@ -202,6 +257,7 @@ function rating(q, a){
     b.onclick = () => {
       if (CFG.SUBMIT_URL) api({action:'rate', sid, good, q, a}).catch(() => {});
       w.textContent = good ? 'Thank you! 😊' : 'Sorry about that. ';
+      if (!good && ++downs === 2) { bubble('a', state().open ? 'Would you like to chat with our team?' : 'Our team is away right now. A ticket is the best way to reach us.'); chips([teamChip()]); down(); return; }
       if (!good) { const t2 = document.createElement('button'); t2.type = 'button'; t2.className = 'chip'; t2.textContent = '📝 Send a ticket'; t2.onclick = () => openTicket(); w.appendChild(t2); }
     };
     w.appendChild(b);
@@ -220,12 +276,12 @@ function miniForm(fields, button, run){
     let text;
     try { if (!CFG.SUBMIT_URL) throw new Error('demo mode'); text = await run(Object.fromEntries(new FormData(f))); }
     catch(err) { text = "Sorry, I couldn't check that (" + err.message + ")."; }
-    b.disabled = false; b.textContent = button; showStart(bubble('a', text));
+    b.disabled = false; b.textContent = button; showStart(say('model', text));
   };
   $('#log').appendChild(f); down(); f.querySelector('input').focus();
 }
 function trackForm(){
-  bubble('a', 'Type your full order number:');
+  say('model', 'Type your full order number:');
   miniForm([['order','Order number','text']], 'Track', async v => {
     const r = await api({action:'track', sid, order:v.order});
     if (!r.results.length) return 'No shipment found for that number. Please check it, visit https://track.hanulservices.com or send us a ticket.';
@@ -233,7 +289,7 @@ function trackForm(){
   });
 }
 function statusForm(){
-  bubble('a', 'Type your ticket number and the email you used:');
+  say('model', 'Type your ticket number and the email you used:');
   miniForm([['ticket','CS-000000-XXXXXX','text'], ['email','Email','email']], 'Check', async v => {
     const r = await api({action:'status', sid, ticket:v.ticket, email:v.email});
     return r.found ? 'Ticket ' + v.ticket.toUpperCase() + ': ' + r.status : 'No ticket matches that number and email.';
@@ -253,7 +309,7 @@ function live(){
 }
 async function ask(text){
   text = text.trim(); if (!text || busy) return;
-  busy = true; $('#send').disabled = true; $('#msg').value = '';
+  busy = true; $('#send').disabled = true; $('#msg').value = ''; grow(); $('#sugq').hidden = true;
   const history = chat.slice(-8);
   chat.push({role:'user', text}); renderChat();
   const wait = bubble('a', ''); wait.classList.add('dots'); down();
@@ -268,15 +324,19 @@ async function ask(text){
   chat.push({role:'model', text:res.reply}); store.set('hs_chat', chat.slice(-30)); renderChat();
   rating(text, res.reply);
   const next = (res.suggestions || []).slice(0,3).map(s => [s, () => ask(s)]);
-  if (res.handoff) next.unshift(['📝 Send this to our team', () => openTicket()]);
-  next.push(['☰ Menu', () => { home(); down(); }]); chips(next);
+  if (res.handoff) { next.unshift(['📝 Send this to our team', () => openTicket()]); if (state().open) next.push(['💬 Chat with our team', live]); }
+  const fc = formChip(res.topic); if (fc) next.unshift(fc);
+  chips(next);
   // show the start of the new answer
   const all = document.querySelectorAll('.m.a'); $('#log').scrollTop = all[all.length-1].offsetTop - $('#log').offsetTop - 60;
   busy = false; $('#send').disabled = false;
 }
+const grow = () => { const t = $('#msg'); t.style.height = 'auto'; const h = t.scrollHeight + 3; t.style.height = Math.min(h, 120) + 'px'; t.style.overflowY = h > 120 ? 'auto' : 'hidden'; };
+$('#msg').addEventListener('input', () => { grow(); suggest(); });
+$('#menuBtn').onclick = () => { if (busy) return; home(); down(); };
 $('#comp').onsubmit = e => { e.preventDefault(); ask($('#msg').value); };
 $('#msg').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); ask($('#msg').value); } };
-$('#reset').onclick = () => { if (busy) return; chat = []; sug = {topic:''}; store.set('hs_chat', chat); $('#tForm').reset(); files = []; reqId = ''; drawFiles(); needRef(); renderChat(); };
+$('#reset').onclick = () => { if (busy) return; chat = []; sug = {topic:''}; store.set('hs_chat', chat); downs = 0; $('#sugq').hidden = true; clearForm(); renderChat(); };
 
 /* ---------- ticket ---------- */
 const view = v => ['vChat','vTicket','vDone'].forEach(id => $('#'+id).hidden = id !== v);
@@ -284,12 +344,32 @@ function openTicket(){
   if (sug.topic && TOPICS[sug.topic]) $('#tTopic').value = sug.topic;
   if (!$('#tMsg').value.trim()) $('#tMsg').value = chat.filter(m => m.role === 'user').slice(-3).map(m => m.text).join('\n');
   needRef();
-  view('vTicket'); window.scrollTo(0,0);
+  syncTopic(); status(); view('vTicket'); window.scrollTo(0,0);
 }
 $('#toTicket').onclick = openTicket;
 $('#back').onclick = () => view('vChat');
 $('#again').onclick = () => view('vChat');
 $('#tTopic').innerHTML = '<option value="">Select a topic…</option>' + Object.entries(TOPICS).map(([k,v]) => `<option value="${k}">${v}</option>`).join('');
+(() => {
+  const s = $('#tTopic'), w = document.createElement('div'); w.className = 'dd'; s.hidden = true;
+  w.innerHTML = '<button type="button" id="ddBtn" aria-haspopup="listbox"></button><div class="list" id="ddList" role="listbox" hidden></div>'; s.after(w);
+  [...s.options].forEach((o,i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = o.text; b.onclick = () => { s.selectedIndex = i; syncTopic(); s.dispatchEvent(new Event('change', {bubbles:true})); }; $('#ddList').appendChild(b); });
+  $('#ddBtn').onclick = () => { $('#ddList').hidden = !$('#ddList').hidden; };
+  document.addEventListener('click', e => { if (!e.target.closest('.dd')) $('#ddList').hidden = true; });
+  $('#ddBtn').textContent = 'Select a topic…';
+})();
+/* email suggestions */
+const DOMAINS = ['gmail.com','yahoo.com','naver.com','daum.net','hanmail.net','hotmail.com','outlook.com','icloud.com'];
+function emailSug(){
+  const v = $('#tEmail').value, at = v.indexOf('@'), box = $('#emailSug'); box.textContent = '';
+  const user = v.slice(0,at), typed = v.slice(at+1).toLowerCase();
+  const list = at < 1 || typed.includes('@') ? [] : DOMAINS.filter(d => d.startsWith(typed) && d !== typed).slice(0,5);
+  list.forEach(d => { const b = document.createElement('button'); b.type = 'button'; b.textContent = user + '@' + d;
+    b.onmousedown = e => e.preventDefault(); b.onclick = () => { $('#tEmail').value = user + '@' + d; box.hidden = true; saveDraft(); }; box.appendChild(b); });
+  box.hidden = !list.length;
+}
+$('#tEmail').addEventListener('input', emailSug);
+$('#tEmail').addEventListener('blur', () => setTimeout(() => $('#emailSug').hidden = true, 200));
 
 function drawFiles(){
   $('#pv').textContent = '';
@@ -328,14 +408,35 @@ $('#tFiles').onchange = async e => {
   e.target.value = ''; drawFiles();
 };
 function needRef(){
-  const need = NEED_REF.includes($('#tTopic').value);
+  const t = $('#tTopic').value, need = NEED_REF.includes(t);
   $('#noRefW').hidden = !need; $('#refHint').textContent = need ? '(required)' : '(optional)';
   if (!need) $('#noRef').checked = false;
-  setErr('ref', '');
+  $('#fAmount').hidden = $('#fPaid').hidden = t !== 'payment';
+  $('#fAddr').hidden = t !== 'address';
+  $('#tip').textContent = TIPS[t] || ''; $('#tip').hidden = !TIPS[t];
+  $('#dropTxt').textContent = t === 'damage' ? 'Add at least 1 photo (required, up to 5)' : 'Add photos or PDF (only if necessary, up to 5)';
+  const last = sent().filter(x => x.topic === t && x.day === today()).pop();
+  $('#dupe').hidden = !last; $('#dupe').textContent = last ? 'You already sent a ticket about this today (' + last.ref + '). To add details, you can reply to its confirmation email.' : '';
+  ['ref','amount','paid','addr','files'].forEach(k => setErr(k, ''));
 }
+const today = () => new Date(Date.now() + 8*3600e3).toISOString().slice(0,10);
+const local = {get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const sent = () => local.get('hs_sent') || [];
+/* draft: typed details only, 24 hours */
+const DRAFT = ['tName','tEmail','tTopic','tRef','tAmount','tPaid','tAddr','tMsg'];
+let draftOn = false;
+function saveDraft(){
+  if (!draftOn) return;
+  const v = Object.fromEntries(DRAFT.map(id => [id, $('#'+id).value]));
+  if (['tName','tEmail','tRef','tMsg','tAddr'].some(id => v[id].trim())) local.set('hs_draft', {t:Date.now(), v}); else local.del('hs_draft');
+}
+function clearForm(){ $('#tForm').reset(); files = []; reqId = ''; local.del('hs_draft'); $('#fileErr').textContent = ''; drawFiles(); syncTopic(); needRef(); }
+/* rounded topic dropdown */
+function syncTopic(){ const s = $('#tTopic'); $('#ddBtn').textContent = s.options[s.selectedIndex]?.text || 'Select a topic…'; $('#ddList').hidden = true; needRef(); }
 $('#tTopic').addEventListener('change', needRef);
 $('#noRef').addEventListener('change', () => setErr('ref', ''));
-$('#tForm').addEventListener('input', () => { reqId = ''; });
+$('#tForm').addEventListener('input', () => { reqId = ''; saveDraft(); });
+$('#tForm').addEventListener('change', saveDraft);
 function setErr(k, msg){ const f = document.querySelector(`[data-f="${k}"]`); f.classList.toggle('bad', !!msg); f.querySelector('.err').textContent = msg; }
 $('#tForm').onsubmit = async e => {
   e.preventDefault();
@@ -347,6 +448,10 @@ $('#tForm').onsubmit = async e => {
     name: d.name ? '' : 'Please enter your name.',
     email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email) ? '' : 'Please enter a valid email.',
     topic: d.topic ? '' : 'Please choose a topic.',
+    amount: d.topic === 'payment' && !$('#tAmount').value.trim() ? 'Please enter the amount you paid.' : '',
+    paid: d.topic === 'payment' && !$('#tPaid').value.trim() ? 'Please enter when you paid.' : '',
+    addr: d.topic === 'address' && $('#tAddr').value.trim().length < 8 ? 'Please enter the complete new address.' : '',
+    files: d.topic === 'damage' && !files.some(f => !f.pdf) ? 'Please add at least one photo.' : '',
     ref: NEED_REF.includes(d.topic) && !d.refNo && !d.noRef ? 'Please enter it, or tick "I don\'t have one".' : '',
     msg: d.message.length >= 5 ? '' : 'Please tell us your question.',
     agree: $('#tAgree').checked ? '' : 'Please tick this to continue.'
@@ -354,24 +459,40 @@ $('#tForm').onsubmit = async e => {
   Object.entries(errs).forEach(([k,v]) => setErr(k,v));
   const bad = Object.keys(errs).find(k => errs[k]);
   if (bad) { document.querySelector(`[data-f="${bad}"]`).scrollIntoView({behavior:'smooth', block:'center'}); return; }
+  if (d.topic === 'payment') d.message += '\n\nAmount paid: ' + $('#tAmount').value.trim() + '\nDate paid: ' + $('#tPaid').value.trim();
+  if (d.topic === 'address') d.message += '\n\nNew address: ' + $('#tAddr').value.trim();
   $('#formErr').textContent = ''; $('#tSend').disabled = true; $('#tSend').textContent = 'Sending…';
+  $('#prog').hidden = false; $('#progB').style.width = '8%'; let pc = 8;
+  const iv = setInterval(() => { pc = Math.min(92, pc + 14); $('#progB').style.width = pc + '%'; }, 900);
   try {
     const r = CFG.SUBMIT_URL ? await api(d) : {ref:'DEMO-0000 (nothing was sent)'};
-    $('#ref').textContent = 'Ticket No. ' + r.ref; $('#tForm').reset(); files = []; reqId = ''; drawFiles(); needRef(); view('vDone'); window.scrollTo(0,0);
+    local.set('hs_sent', [...sent().filter(x => x.day === today()), {topic:d.topic, ref:r.ref, day:today()}]);
+    $('#progB').style.width = '100%'; await new Promise(z => setTimeout(z, 400));
+    const st = state(); $('#doneWhen').textContent = st.open ? '' : "We're away right now. We'll reply " + st.when + ', or sooner if our staff is online.';
+    $('#ref').textContent = 'Ticket No. ' + r.ref; clearForm(); view('vDone'); window.scrollTo(0,0);
   } catch(err) {
     $('#formErr').textContent = "We couldn't send your ticket (" + err.message + "). Please try again.";
   }
+  clearInterval(iv); $('#prog').hidden = true;
   $('#tSend').disabled = false; $('#tSend').textContent = 'Submit ›';
 };
 
 /* ---------- start ---------- */
-$('#liveLink').onclick = e => { e.preventDefault(); live(); };
 renderChat();
 loadFaq();
 const qs = new URLSearchParams(location.search), qt = qs.get('topic');
 if (TOPICS[qt]) { sug.topic = qt; $('#tTopic').value = qt; }
-if (qs.get('view') === 'ticket') openTicket(); else needRef();
-if (CFG.STATUS_URL) fetch(CFG.STATUS_URL).then(r => r.json()).then(j => { if (j.status) $('#status').textContent = 'Current Status: ' + j.status; }).catch(() => {});
+$('#peek').onclick = () => $('#peek').classList.contains('out') ? $('#peek').classList.remove('out') : peekOut();
+$('#liveTop').onclick = live;
+const dr = local.get('hs_draft');
+if (dr && Date.now() - dr.t < 86400000) {
+  $('#resume').hidden = false;
+  $('#resYes').onclick = () => { DRAFT.forEach(id => $('#'+id).value = dr.v[id] || ''); $('#resume').hidden = true; draftOn = true; syncTopic(); view('vTicket'); };
+  $('#resNo').onclick = () => { local.del('hs_draft'); $('#resume').hidden = true; draftOn = true; };
+} else { local.del('hs_draft'); draftOn = true; }
+if (qs.get('view') === 'ticket') openTicket(); else syncTopic();
+status(); setInterval(status, 30000);
+if (CFG.STATUS_URL) fetch(CFG.STATUS_URL).then(r => r.json()).then(j => { liveStatus = String(j.status || ''); status(); }).catch(() => {});
 </script>
 </body>
 </html>
