@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- VERSION: V1f. Talk With Us: AI chat first, ticket form fallback. Pairs with CSTalkCode_V1f.gs. Rename to index.html when uploading to GitHub Pages. -->
+<!-- VERSION: V1g. Talk With Us: AI chat first, ticket form fallback. Pairs with CSTalkCode_V1g.gs. Rename to index.html when uploading to GitHub Pages. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Talk With Us | Hanul Services</title>
@@ -9,6 +9,7 @@
 <link rel="canonical" href="https://help.hanulservices.com/">
 <meta name="theme-color" content="#27a9e1">
 <meta property="og:type" content="website"><meta property="og:title" content="Talk With Us | Hanul Services"><meta property="og:url" content="https://help.hanulservices.com/">
+<meta property="og:description" content="Quick answers, tracking and support tickets."><meta property="og:image" content="https://help.hanulservices.com/og-image.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://storage.tally.so/01e7150f-4635-4506-a3f3-3de82b327cc0/unnamed.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -66,12 +67,13 @@ textarea#tMsg{min-height:130px;resize:vertical}
 @media(max-width:720px){#main{padding:0}#vChat{border:0;border-radius:0;box-shadow:none;height:calc(100dvh - 66px)}#vTicket,#vDone{margin:12px}}
 .sugq{display:flex;flex-direction:column;gap:6px;padding:8px 12px 0}.sugq button{text-align:left;font:inherit;font-size:13.5px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--pale);color:var(--blue);cursor:pointer}
 .comp .btn{flex:none}#menuBtn{padding:11px 13px}
-.pkrow{display:flex;justify-content:center;padding:6px 12px 0;border-top:1px solid var(--line)}
-.peek{display:flex;align-items:center;justify-content:center;min-width:36px;min-height:32px;max-width:100%;padding:3px 7px;border:1px solid var(--line);border-radius:99px;background:linear-gradient(135deg,#fff,var(--pale));box-shadow:0 2px 10px rgba(29,117,189,.18);font:inherit;font-size:13px;color:var(--text);text-align:left;cursor:pointer}
-.peek .dot{flex:none;font-size:17px;line-height:1.2;display:inline-block}.peek .pktxt{display:block;max-width:0;max-height:0;overflow:hidden;white-space:nowrap;opacity:0;transition:max-width .6s,opacity .4s,margin .6s}.peek small{display:block;color:var(--muted);white-space:normal}
-.peek.out{padding:3px 14px 3px 10px;animation:rise .45s ease-out}.peek.out .pktxt{max-width:290px;max-height:80px;opacity:1;margin-left:8px}
+.pkrow{display:flex;justify-content:center;padding:4px 12px}
+.peek{display:flex;justify-content:center;align-items:center;min-height:14px;max-width:100%;padding:0 12px;border:0;background:none;font:inherit;font-size:13px;text-align:center;cursor:pointer;color:#15803d}
+.peek::before{content:"";width:36px;height:4px;border-radius:4px;background:currentColor;opacity:.55}
+.peek .pktxt{display:block;max-height:0;max-width:0;overflow:hidden;opacity:0;transition:max-height .6s,opacity .4s}.peek small{display:block;color:#1d75bd}
+.peek.out::before{display:none}.peek.out .pktxt{max-width:320px;max-height:80px;opacity:1;animation:rise .45s ease-out}
 @keyframes rise{from{transform:translateY(8px);opacity:.3}to{transform:none;opacity:1}}
-.comp{border-top:0}
+.comp{border-top:1px solid var(--line)}
 .dot.e-ok{animation:pulse 1.8s ease-in-out infinite}.dot.e-warn{animation:blink .9s steps(2,start) infinite}.dot.e-sleep{animation:snooze 3s ease-in-out infinite}.dot.e-break{animation:bob 2s ease-in-out infinite}
 @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.8)}}@keyframes blink{0%,100%{opacity:1}50%{opacity:.12}}@keyframes snooze{0%,100%{opacity:.35;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}@keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-2px) rotate(-10deg)}}
 .dd{position:relative}.dd>button{width:100%;display:flex;justify-content:space-between;align-items:center;font:inherit;font-size:16px;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--text);text-align:left;cursor:pointer}.dd>button::after{content:"⌄";color:var(--blue);font-weight:700}
@@ -93,7 +95,7 @@ textarea#tMsg{min-height:130px;resize:vertical}
   <section class="sec chat" id="vChat">
     <div class="bar"><span style="white-space:nowrap">AI Assistant</span><span><button class="btn o sm" id="reset" type="button">New chat</button> <button class="btn p sm" id="toTicket" type="button">Send a ticket</button></span></div>
     <div class="log" id="log" aria-live="polite"></div>
-    <div class="pkrow"><button type="button" class="peek" id="peek" aria-live="polite"><span class="dot" id="pkE">🟢</span><span class="pktxt"><b id="pkT"></b><small id="pkN" hidden></small></span></button></div>
+    <div class="pkrow"><button type="button" class="peek" id="peek" aria-live="polite"><span class="pktxt"><b id="pkT"></b><small id="pkN" hidden></small></span></button></div>
     <div class="sugq" id="sugq" hidden></div>
     <form class="comp" id="comp">
       <button class="btn o" id="menuBtn" type="button" aria-label="Menu">☰</button>
@@ -174,12 +176,13 @@ function state(){
   if (liveStatus.startsWith('🟡')) return {e:'🟡', c:'e-warn', t:'Busy, replies may be slower', open:true};
   return {e:'🟢', c:'e-ok', t:"We're open", open:true};
 }
+const COLORS = {'🟢':'#15803d', '☕':'#8b5e3c', '💤':'#2563eb', '🟡':'#a16207', '🔴':'#dc2626'};
 let peekTimer, lastPeek = '';
 function peekOut(){ $('#peek').classList.add('out'); clearTimeout(peekTimer); peekTimer = setTimeout(() => $('#peek').classList.remove('out'), 6000); }
 function status(){
   const s = state(), key = s.t + notice.text;
-  $('#pkE').textContent = s.e; $('#pkE').className = 'dot ' + s.c; $('#pkT').textContent = s.t;
-  $('#pkN').textContent = notice.text ? '📢 ' + notice.text : ''; $('#pkN').hidden = !notice.text;
+  $('#peek').style.color = COLORS[s.e]; $('#pkT').textContent = s.t;
+  $('#pkN').textContent = notice.text; $('#pkN').hidden = !notice.text;
   if (key !== lastPeek) { lastPeek = key; peekOut(); }
 }
 const teamChip = () => ['📝 Send a ticket to our team', () => openTicket()];
