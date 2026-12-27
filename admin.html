@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- VERSION: V1c. Help desk admin. Pairs with CSTalkCode_V1c.gs. Rename to admin.html when uploading. -->
+<!-- VERSION: V1e. Help desk admin. Pairs with CSTalkCode_V1e.gs. Rename to admin.html when uploading. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -72,7 +72,7 @@ const SUBMIT_URL = 'https://script.google.com/macros/s/AKfycbyGyEMuOqc1R34CQ7mxU
 const STATUSES = ['NEW','IN PROGRESS','WAITING FOR CLIENT','DONE'];
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let TOKEN = '', T = [], TP = [], view = 'open', q = '';
+let TOKEN = '', T = [], TP = [], view = 'open', q = '', N = {text:'', closed:false};
 try { TOKEN = localStorage.getItem('hanul_help_admin') || ''; } catch(e){}
 const keep = () => { try { TOKEN ? localStorage.setItem('hanul_help_admin', TOKEN) : localStorage.removeItem('hanul_help_admin'); } catch(e){} };
 async function api(body){
@@ -93,15 +93,20 @@ function login(){
 }
 async function load(){
   $('#app').innerHTML = '<section class="sec">Loading…</section>';
-  try { const r = await api({action:'adminList'}); T = r.tickets; TP = r.templates; draw(); }
+  try { const r = await api({action:'adminList'}); T = r.tickets; TP = r.templates; N = r.notice || N; draw(); }
   catch(e){ if (TOKEN) { $('#app').innerHTML = '<section class="sec"><div class="err">' + esc(e.message) + '</div><button class="btn p" id="retry">Try again</button></section>'; $('#retry').onclick = load; } }
 }
 const urgent = t => t.status !== 'DONE' && (/Damaged|Payment/.test(t.topic) || /scam|wrong account|refund|urgent|asap|missing/i.test(t.message));
 function draw(){
   const open = T.filter(t => t.status !== 'DONE').length;
   $('#app').innerHTML = `<div class="tabs"><button class="btn ${view==='open'?'p':'o'} sm" data-v="open">To do (${open})</button><button class="btn ${view==='all'?'p':'o'} sm" data-v="all">All (${T.length})</button><button class="btn o sm" data-v="refresh">↻ Refresh</button><button class="btn o sm" data-v="out">Sign out</button></div>
+    <details class="card"><summary>📢 Announcement and holiday${N.text || N.closed ? ' (on)' : ''}</summary>
+    <div class="f"><label class="l" for="ann">Announcement on the help page (leave empty for none)</label><input type="text" id="ann" maxlength="140" placeholder="e.g. No Korea flights this Friday" value="${esc(N.text)}"></div>
+    <label class="chk"><input type="checkbox" id="hol"${N.closed ? ' checked' : ''}><span>Closed today (holiday). Turns off by itself tomorrow.</span></label>
+    <button class="btn p sm" id="annSave" style="margin-top:10px">Save</button></details>
     <div class="f"><input type="text" id="q" placeholder="Search name, email or ticket no." value="${esc(q)}"></div><div id="list"></div>`;
   $('#q').oninput = e => { q = e.target.value; list(); }; list();
+  $('#annSave').onclick = async e => { const b = e.target; try { N = (await api({action:'adminNotice', text:$('#ann').value, closed:$('#hol').checked})).notice; toast(b, 'Saved ✓'); } catch(x){ toast(b, x.message); } };
 }
 function list(){
   const k = q.trim().toLowerCase();
@@ -123,7 +128,7 @@ const copy = (b, text) => navigator.clipboard.writeText(text).then(() => toast(b
 document.addEventListener('change', async e => {
   const c = e.target.closest('.card'); if (!c) return; const t = T[c.dataset.i];
   if (e.target.classList.contains('tp')) { const x = TP[e.target.value]; c.querySelector('.draft').hidden = !x; if (x) c.querySelector('.body').value = String(x[1]).replaceAll('{name}', t.name).replaceAll('{ticket}', t.no); }
-  if (e.target.classList.contains('st')) { try { await api({action:'adminSet', no:t.no, status:e.target.value}); t.status = e.target.value; draw(); } catch(x){ alert(x.message); e.target.value = t.status; } }
+  if (e.target.classList.contains('st')) { try { await api({action:'adminSet', no:t.no, status:e.target.value}); t.status = e.target.value; c.querySelector('.tag').textContent = (urgent(t) ? '⚠️ URGENT · ' : '') + t.status; c.classList.toggle('urgent', urgent(t)); document.querySelector('[data-v="open"]').textContent = 'To do (' + T.filter(x => x.status !== 'DONE').length + ')'; } catch(x){ alert(x.message); e.target.value = t.status; } }
 });
 document.addEventListener('click', async e => {
   const v = e.target.closest('[data-v]')?.dataset.v;
