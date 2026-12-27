@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- VERSION: V1c. Help desk admin. Pairs with CSTalkCode_V1c.gs. Rename to admin.html when uploading. -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Admin | Hanul Help Desk</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--primary:#27a9e1;--blue:#1d75bd;--bg:#f1f2f2;--text:#1c1c1c;--body:#231f20;--muted:#58595b;--line:#c7eafb;--pale:#eaf6fd;--warn:#fffbeb;--warn-b:#fcd34d;--ok:#ecfdf5;--ok-b:#6ee7b7;--err:#dc2626}
+*{box-sizing:border-box}html,body{margin:0}
+body{font-family:'Poppins',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--body);font-size:16px;line-height:1.45;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+a{color:var(--blue)}
+header{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--primary)}
+header img{flex:none;width:38px;height:38px;border-radius:9px;background:#fff;object-fit:contain;padding:3px}
+header .t{flex:1;min-width:0}header b{display:block;font-size:clamp(14px,4vw,18px);color:#fff;line-height:1.15}
+header small{display:block;color:#fff;font-size:12px}
+.wrap{max-width:720px;margin:0 auto;padding:14px}
+.sec{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(29,117,189,.06)}
+.chat{display:flex;flex-direction:column;height:calc(100dvh - 100px);min-height:420px;padding:0;overflow:hidden}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
+.log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:88%;padding:10px 13px;border-radius:16px;font-size:15px;overflow-wrap:anywhere;white-space:pre-wrap}
+.m.a{align-self:flex-start;background:var(--pale);border:1px solid var(--line);border-bottom-left-radius:5px}
+.m.u{align-self:flex-end;background:var(--primary);color:#fff;border-bottom-right-radius:5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--blue);color:var(--blue);background:#fff;border-radius:99px;padding:7px 12px;font:inherit;font-size:13.5px;cursor:pointer}
+.chip:hover{background:var(--blue);color:#fff}
+.dots::after{content:"●●●";letter-spacing:3px;color:var(--blue);animation:bl 1s infinite alternate}@keyframes bl{to{opacity:.2}}
+.comp{display:flex;gap:8px;padding:10px 12px 6px;border-top:1px solid var(--line)}
+input[type=text],input[type=email],input[type=tel],select,textarea{width:100%;font:inherit;font-size:16px;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--text);outline:0}
+input:focus,select:focus,textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(39,169,225,.2)}
+.comp textarea{resize:none;height:46px;max-height:120px}
+.btn{border:0;border-radius:12px;padding:11px 18px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+.btn.p{background:var(--primary);color:#fff}.btn.p:hover{background:var(--blue)}
+.btn.o{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}
+.btn.sm{padding:6px 12px;font-size:13px;white-space:nowrap}.btn.full{width:100%}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.fine{font-size:11.5px;color:var(--muted);padding:0 12px 10px;text-align:center}
+h2{margin:0 0 6px;font-size:19px;color:var(--text)}
+.f{margin-bottom:14px}.f label.l{display:block;font-size:14px;font-weight:500;margin-bottom:6px}
+.f small{color:var(--muted)}
+textarea#tMsg{min-height:130px;resize:vertical}
+.err{color:var(--err);font-size:13px;margin-top:5px}.err:empty{display:none}
+.f.bad input,.f.bad select,.f.bad textarea{border-color:var(--err)}
+.chk{display:flex;gap:10px;font-size:13.5px}.chk input{width:20px;height:20px;flex:none;accent-color:var(--primary)}
+.drop{display:block;border:2px dashed #9ec9e6;border-radius:14px;padding:14px;text-align:center;color:var(--muted);cursor:pointer;font-size:14px}.drop input{display:none}
+.pv{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.pv div{position:relative}.pv img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.pv button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#111827;color:#fff;cursor:pointer}
+.note{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:13.5px;background:var(--pale)}
+.done{text-align:center;padding:30px 18px}.done h2{color:var(--primary)}
+.ref{display:inline-block;margin:10px 0;padding:8px 16px;border-radius:12px;background:var(--pale);border:1px solid var(--line);font-weight:600;color:var(--blue)}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.hp{position:absolute;left:-9999px}
+.mini{display:flex;flex-direction:column;gap:8px;flex:none}.chips{flex:none}.m{flex:none}
+.rate{align-items:center;font-size:12.5px;color:var(--muted)}.rate .chip{padding:3px 10px}
+.pdf{display:grid;place-items:center;width:64px;height:64px;border-radius:10px;border:1px solid var(--line);background:var(--pale);color:var(--blue);font-weight:600}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;overflow-wrap:anywhere;font-size:14px}
+.card.urgent{border-color:var(--err);border-width:2px}.hd{display:flex;justify-content:space-between;gap:8px}.tag{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--pale);color:var(--blue);white-space:nowrap}
+.pre{white-space:pre-wrap;margin:8px 0}details summary{cursor:pointer;color:var(--blue);margin:6px 0}.card select,.card textarea{margin-top:8px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+#code{letter-spacing:6px;text-align:center}</style>
+</head>
+<body>
+<header><img src="https://storage.tally.so/01e7150f-4635-4506-a3f3-3de82b327cc0/unnamed.png" alt="Hanul Services"><div class="t"><b>Help Desk Admin</b></div></header>
+<main class="wrap" id="app"></main>
+<script>
+/* Same /exec URL as index.html */
+const SUBMIT_URL = 'https://script.google.com/macros/s/AKfycbyGyEMuOqc1R34CQ7mxUawl7jYH5skE0PKtLezvYBfLFVHdcmAThT47MoIGri9z93Ytnw/exec';
+const STATUSES = ['NEW','IN PROGRESS','WAITING FOR CLIENT','DONE'];
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let TOKEN = '', T = [], TP = [], view = 'open', q = '';
+try { TOKEN = localStorage.getItem('hanul_help_admin') || ''; } catch(e){}
+const keep = () => { try { TOKEN ? localStorage.setItem('hanul_help_admin', TOKEN) : localStorage.removeItem('hanul_help_admin'); } catch(e){} };
+async function api(body){
+  const r = await fetch(SUBMIT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({token:TOKEN, ...body})});
+  const j = await r.json();
+  if (!j.ok) { if (j.code === 'auth') { TOKEN = ''; keep(); login(); } throw new Error(j.error); }
+  return j;
+}
+function login(){
+  $('#app').innerHTML = `<section class="sec"><h2>Sign in to admin</h2><p>We email you a 6-digit code. This phone stays signed in for 7 days.</p>
+    <button class="btn p full" id="send">Email me a login code</button>
+    <div class="f" style="margin-top:14px"><label class="l" for="code">Login code</label><input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
+    <button class="btn o full" id="in">Open admin ›</button><div class="err" id="le"></div></section>`;
+  const say = t => { if ($('#le')) $('#le').textContent = t; };
+  $('#send').onclick = async () => { $('#send').disabled = true; say('Sending…'); try { const r = await api({action:'adminCode'}); say('Code sent to ' + r.to); } catch(e){ say(e.message); } if ($('#send')) $('#send').disabled = false; };
+  const go = async () => { say('Checking…'); try { TOKEN = (await api({action:'adminAuth', code:$('#code').value.trim()})).token; keep(); load(); } catch(e){ say(e.message); } };
+  $('#in').onclick = go; $('#code').oninput = e => { if (/^\d{6}$/.test(e.target.value)) go(); };
+}
+async function load(){
+  $('#app').innerHTML = '<section class="sec">Loading…</section>';
+  try { const r = await api({action:'adminList'}); T = r.tickets; TP = r.templates; draw(); }
+  catch(e){ if (TOKEN) { $('#app').innerHTML = '<section class="sec"><div class="err">' + esc(e.message) + '</div><button class="btn p" id="retry">Try again</button></section>'; $('#retry').onclick = load; } }
+}
+const urgent = t => t.status !== 'DONE' && (/Damaged|Payment/.test(t.topic) || /scam|wrong account|refund|urgent|asap|missing/i.test(t.message));
+function draw(){
+  const open = T.filter(t => t.status !== 'DONE').length;
+  $('#app').innerHTML = `<div class="tabs"><button class="btn ${view==='open'?'p':'o'} sm" data-v="open">To do (${open})</button><button class="btn ${view==='all'?'p':'o'} sm" data-v="all">All (${T.length})</button><button class="btn o sm" data-v="refresh">↻ Refresh</button><button class="btn o sm" data-v="out">Sign out</button></div>
+    <div class="f"><input type="text" id="q" placeholder="Search name, email or ticket no." value="${esc(q)}"></div><div id="list"></div>`;
+  $('#q').oninput = e => { q = e.target.value; list(); }; list();
+}
+function list(){
+  const k = q.trim().toLowerCase();
+  const rows = T.map((t,i) => [t,i]).filter(([t]) => k ? [t.no,t.name,t.email,t.ref].join(' ').toLowerCase().includes(k) : view === 'all' || t.status !== 'DONE')
+    .sort((a,b) => urgent(b[0]) - urgent(a[0]));
+  $('#list').innerHTML = rows.map(([t,i]) => `<div class="card${urgent(t)?' urgent':''}" data-i="${i}">
+    <div class="hd"><b>${esc(t.name)}</b><span class="tag">${urgent(t)?'⚠️ URGENT · ':''}${esc(t.status)}</span></div>
+    <div>${esc(t.no)} · ${esc(t.date)}</div><div>${esc(t.topic)}${t.ref?' · Ref: '+esc(t.ref):''}</div><div>${esc(t.email)}</div>
+    <div class="pre">${esc(t.message)}</div>
+    <div>${String(t.files||'').split('\n').filter(u => /^https:\/\//.test(u)).map((u,n) => `<a href="${esc(u)}" target="_blank" rel="noopener">File ${n+1}</a>`).join(' · ')}</div>
+    ${t.chat?`<details><summary>Chat before ticket</summary><div class="pre">${esc(t.chat)}</div></details>`:''}
+    <select class="tp" aria-label="Reply template"><option value="">Choose a reply template…</option>${TP.map((x,n) => `<option value="${n}">${esc(x[0])}</option>`).join('')}</select>
+    <div class="draft" hidden><textarea class="body" rows="8"></textarea><div class="tabs" style="margin-top:8px"><button class="btn p sm" data-a="copy">Copy reply</button><button class="btn o sm" data-a="mail">Copy email address</button><button class="btn o sm" data-a="subj">Copy subject</button></div></div>
+    <select class="st" aria-label="Status">${STATUSES.map(s => `<option${s===t.status?' selected':''}>${s}</option>`).join('')}</select>
+    <textarea class="nt" rows="2" placeholder="Your private notes">${esc(t.notes)}</textarea><button class="btn o sm" data-a="note" style="margin-top:8px">Save note</button></div>`).join('') || '<section class="sec">Nothing here. 🎉</section>';
+}
+const toast = (b, m) => { const old = b.textContent; b.textContent = m; setTimeout(() => b.textContent = old, 1500); };
+const copy = (b, text) => navigator.clipboard.writeText(text).then(() => toast(b, 'Copied ✓'), () => toast(b, 'Press and hold to copy'));
+document.addEventListener('change', async e => {
+  const c = e.target.closest('.card'); if (!c) return; const t = T[c.dataset.i];
+  if (e.target.classList.contains('tp')) { const x = TP[e.target.value]; c.querySelector('.draft').hidden = !x; if (x) c.querySelector('.body').value = String(x[1]).replaceAll('{name}', t.name).replaceAll('{ticket}', t.no); }
+  if (e.target.classList.contains('st')) { try { await api({action:'adminSet', no:t.no, status:e.target.value}); t.status = e.target.value; draw(); } catch(x){ alert(x.message); e.target.value = t.status; } }
+});
+document.addEventListener('click', async e => {
+  const v = e.target.closest('[data-v]')?.dataset.v;
+  if (v === 'refresh') return load();
+  if (v === 'out') { try { await api({action:'adminSignOut'}); } catch(x){} TOKEN = ''; keep(); return login(); }
+  if (v) { view = v; return draw(); }
+  const b = e.target.closest('[data-a]'); if (!b) return; const c = b.closest('.card'), t = T[c.dataset.i];
+  if (b.dataset.a === 'copy') copy(b, c.querySelector('.body').value);
+  if (b.dataset.a === 'mail') copy(b, t.email);
+  if (b.dataset.a === 'subj') copy(b, 'Re: your message [' + t.no + ']');
+  if (b.dataset.a === 'note') { try { t.notes = c.querySelector('.nt').value; await api({action:'adminSet', no:t.no, notes:t.notes}); toast(b, 'Saved ✓'); } catch(x){ toast(b, x.message); } }
+});
+TOKEN ? load() : login();
+</script>
+</body>
+</html>
