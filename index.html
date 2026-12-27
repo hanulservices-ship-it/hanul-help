@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- VERSION: V1e. Talk With Us: AI chat first, ticket form fallback. Pairs with CSTalkCode_V1e.gs. Rename to index.html when uploading to GitHub Pages. -->
+<!-- VERSION: V1f. Talk With Us: AI chat first, ticket form fallback. Pairs with CSTalkCode_V1f.gs. Rename to index.html when uploading to GitHub Pages. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Talk With Us | Hanul Services</title>
@@ -66,8 +66,12 @@ textarea#tMsg{min-height:130px;resize:vertical}
 @media(max-width:720px){#main{padding:0}#vChat{border:0;border-radius:0;box-shadow:none;height:calc(100dvh - 66px)}#vTicket,#vDone{margin:12px}}
 .sugq{display:flex;flex-direction:column;gap:6px;padding:8px 12px 0}.sugq button{text-align:left;font:inherit;font-size:13.5px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--pale);color:var(--blue);cursor:pointer}
 .comp .btn{flex:none}#menuBtn{padding:11px 13px}
-.peek{position:fixed;right:0;top:118px;z-index:20;display:flex;align-items:center;gap:8px;max-width:88vw;border:1px solid var(--line);border-right:0;border-radius:14px 0 0 14px;background:#fff;box-shadow:0 4px 16px rgba(29,117,189,.22);padding:8px 12px 8px 10px;font:inherit;font-size:13px;color:var(--text);text-align:left;cursor:pointer;transform:translateX(calc(100% - 40px));transition:transform .45s}
-.peek.out{transform:none}.peek .dot{flex:none;font-size:18px;display:inline-block}.peek small{display:block;color:var(--muted)}
+.pkrow{display:flex;justify-content:center;padding:6px 12px 0;border-top:1px solid var(--line)}
+.peek{display:flex;align-items:center;justify-content:center;min-width:36px;min-height:32px;max-width:100%;padding:3px 7px;border:1px solid var(--line);border-radius:99px;background:linear-gradient(135deg,#fff,var(--pale));box-shadow:0 2px 10px rgba(29,117,189,.18);font:inherit;font-size:13px;color:var(--text);text-align:left;cursor:pointer}
+.peek .dot{flex:none;font-size:17px;line-height:1.2;display:inline-block}.peek .pktxt{display:block;max-width:0;max-height:0;overflow:hidden;white-space:nowrap;opacity:0;transition:max-width .6s,opacity .4s,margin .6s}.peek small{display:block;color:var(--muted);white-space:normal}
+.peek.out{padding:3px 14px 3px 10px;animation:rise .45s ease-out}.peek.out .pktxt{max-width:290px;max-height:80px;opacity:1;margin-left:8px}
+@keyframes rise{from{transform:translateY(8px);opacity:.3}to{transform:none;opacity:1}}
+.comp{border-top:0}
 .dot.e-ok{animation:pulse 1.8s ease-in-out infinite}.dot.e-warn{animation:blink .9s steps(2,start) infinite}.dot.e-sleep{animation:snooze 3s ease-in-out infinite}.dot.e-break{animation:bob 2s ease-in-out infinite}
 @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.8)}}@keyframes blink{0%,100%{opacity:1}50%{opacity:.12}}@keyframes snooze{0%,100%{opacity:.35;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}@keyframes bob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-2px) rotate(-10deg)}}
 .dd{position:relative}.dd>button{width:100%;display:flex;justify-content:space-between;align-items:center;font:inherit;font-size:16px;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--text);text-align:left;cursor:pointer}.dd>button::after{content:"⌄";color:var(--blue);font-weight:700}
@@ -82,14 +86,14 @@ textarea#tMsg{min-height:130px;resize:vertical}
 <body>
 <header>
   <img src="https://storage.tally.so/01e7150f-4635-4506-a3f3-3de82b327cc0/unnamed.png" alt="Hanul Services" onerror="this.style.display='none'">
-  <div class="t"><b>Talk With Us</b><small>Hanul Services</small></div>
+  <div class="t"><b>Talk With Us</b></div>
 </header>
-<button type="button" class="peek" id="peek" aria-live="polite"><span class="dot" id="pkE">🟢</span><span><b id="pkT"></b><small id="pkN" hidden></small></span></button>
 <main class="wrap" id="main">
 
   <section class="sec chat" id="vChat">
     <div class="bar"><span style="white-space:nowrap">AI Assistant</span><span><button class="btn o sm" id="reset" type="button">New chat</button> <button class="btn p sm" id="toTicket" type="button">Send a ticket</button></span></div>
     <div class="log" id="log" aria-live="polite"></div>
+    <div class="pkrow"><button type="button" class="peek" id="peek" aria-live="polite"><span class="dot" id="pkE">🟢</span><span class="pktxt"><b id="pkT"></b><small id="pkN" hidden></small></span></button></div>
     <div class="sugq" id="sugq" hidden></div>
     <form class="comp" id="comp">
       <button class="btn o" id="menuBtn" type="button" aria-label="Menu">☰</button>
@@ -102,8 +106,7 @@ textarea#tMsg{min-height:130px;resize:vertical}
   <section class="sec" id="vTicket" hidden>
     <button class="btn o sm" id="back" type="button">‹ Back to chat</button>
     <h2 style="margin-top:12px">Send us a ticket</h2>
-    <button class="btn o full" id="liveTop" type="button" style="margin-bottom:12px" hidden>💬 Chat with our team now</button>
-    <div class="note">We're open 8AM–10PM PHT (breaks 11:30AM–12:29PM, 5PM–6:29PM, 7PM–7:59PM). Usual reply time is about 15 minutes during working hours.</div>
+        <div class="note">We're open 8AM–10PM PHT (breaks 11:30AM–12:29PM, 5PM–6:29PM, 7PM–7:59PM). Usual reply time is about 15 minutes during working hours.</div>
     <form id="tForm" novalidate>
       <div class="f" data-f="name"><label class="l" for="tName">Name</label><input type="text" id="tName" autocomplete="name" maxlength="80"><div class="err"></div></div>
       <div class="f" data-f="email"><label class="l" for="tEmail">Email <small>(we reply here)</small></label><input type="email" id="tEmail" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="120"><div class="sugm" id="emailSug" hidden></div><div class="err"></div></div>
@@ -140,8 +143,7 @@ const CFG = {
   SUBMIT_URL: 'https://script.google.com/macros/s/AKfycbyGyEMuOqc1R34CQ7mxUawl7jYH5skE0PKtLezvYBfLFVHdcmAThT47MoIGri9z93Ytnw/exec',
   // Your LiveData.gs web app (only "status" is shown in the header). '' = off.
   STATUS_URL: 'https://script.google.com/macros/s/AKfycby_5Qcag-wrqH01WglQfvwH4K9_0m1R2P-NkA1T2Eao3jQ4aEjKessitFGlbgdRCjYQGA/exec',
-  MAX_FILES: 5,
-  CHANNEL_KEY: '12579ae5-1d62-4f6c-8f65-5feea4151e11'   // Channel Talk plugin key (public). Never put the Access secret here.
+  MAX_FILES: 5
 };
 /* Keep this list the same as TOPICS in the Apps Script. The key works as a deep link: ?topic=sea */
 const TOPICS = {
@@ -173,15 +175,14 @@ function state(){
   return {e:'🟢', c:'e-ok', t:"We're open", open:true};
 }
 let peekTimer, lastPeek = '';
-function peekOut(){ $('#peek').classList.add('out'); clearTimeout(peekTimer); peekTimer = setTimeout(() => $('#peek').classList.remove('out'), 5000); }
+function peekOut(){ $('#peek').classList.add('out'); clearTimeout(peekTimer); peekTimer = setTimeout(() => $('#peek').classList.remove('out'), 6000); }
 function status(){
   const s = state(), key = s.t + notice.text;
   $('#pkE').textContent = s.e; $('#pkE').className = 'dot ' + s.c; $('#pkT').textContent = s.t;
   $('#pkN').textContent = notice.text ? '📢 ' + notice.text : ''; $('#pkN').hidden = !notice.text;
-  $('#liveTop').hidden = !s.open;
   if (key !== lastPeek) { lastPeek = key; peekOut(); }
 }
-const teamChip = () => state().open ? ['💬 Chat with our team', live] : ['📝 Leave a ticket for our team', () => openTicket()];
+const teamChip = () => ['📝 Send a ticket to our team', () => openTicket()];
 const formChip = key => { const i = FORM_FOR[key]; return i === undefined ? null : [i === 7 ? 'Open the Tracker ›' : 'Open ' + FORMS[i][0].replace(/^\S+ /,'') + ' form ›', () => window.open(FORMS[i][1], '_blank', 'noopener')]; };
 function formsMenu(){ bubble('a', 'Which one do you need?'); chips(FORMS.map(f => [f[0], () => window.open(f[1], '_blank', 'noopener')])); down(); }
 const newId = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
@@ -201,7 +202,7 @@ async function api(body){
 function linkify(el, text){
   String(text).replace(/\*\*/g,'').split(/(https:\/\/[^\s<>()]+[^\s<>().,!?;:])/g).forEach((part, i) => {
     let ok = false;
-    if (i % 2) { try { const h = new URL(part).hostname; ok = h === 'hanulservices.com' || h.endsWith('.hanulservices.com') || h === 'hanulservices.channel.io'; } catch(e){} }
+    if (i % 2) { try { const h = new URL(part).hostname; ok = h === 'hanulservices.com' || h.endsWith('.hanulservices.com'); } catch(e){} }
     if (ok) { const a = document.createElement('a'); a.href = part; a.target = '_blank'; a.rel = 'noopener'; a.textContent = part.replace('https://',''); el.appendChild(a); }
     else el.appendChild(document.createTextNode(part));
   });
@@ -213,6 +214,7 @@ function chips(list){
   const w = document.createElement('div'); w.className = 'chips';
   list.forEach(([label, fn]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = label; b.onclick = () => { if (!busy) fn(); }; w.appendChild(b); });
   $('#log').appendChild(w);
+  return w;
 }
 const down = () => { $('#log').scrollTop = $('#log').scrollHeight; };
 function renderChat(){
@@ -223,14 +225,14 @@ function renderChat(){
   down();
 }
 function home(){
-  chips([
+  const w = chips([
     ['📦 Track my order', trackForm],
     ['💱 Rates today', () => ask('What are your exchange rates today?')],
     ['🗂️ Open a form', formsMenu],
     ['🧾 Check my ticket', statusForm],
-    ...(state().open ? [['💬 Chat with our team', live]] : []),
     ['📝 Send a ticket', () => openTicket()]
   ]);
+  w.id = 'home';
 }
 /* ---------- quick answers: from your KB sheet, no AI needed ---------- */
 function say(role, text){ chat.push({role, text}); store.set('hs_chat', chat.slice(-30)); return bubble(role, text); }
@@ -257,7 +259,7 @@ function rating(q, a){
     b.onclick = () => {
       if (CFG.SUBMIT_URL) api({action:'rate', sid, good, q, a}).catch(() => {});
       w.textContent = good ? 'Thank you! 😊' : 'Sorry about that. ';
-      if (!good && ++downs === 2) { bubble('a', state().open ? 'Would you like to chat with our team?' : 'Our team is away right now. A ticket is the best way to reach us.'); chips([teamChip()]); down(); return; }
+      if (!good && ++downs === 2) { bubble('a', 'Sorry I could not help. Our team can, through a ticket.'); chips([teamChip()]); down(); return; }
       if (!good) { const t2 = document.createElement('button'); t2.type = 'button'; t2.className = 'chip'; t2.textContent = '📝 Send a ticket'; t2.onclick = () => openTicket(); w.appendChild(t2); }
     };
     w.appendChild(b);
@@ -296,17 +298,6 @@ function statusForm(){
   });
 }
 
-/* ---------- live chat (Channel Talk), loaded only when asked ---------- */
-function live(){
-  if (!window.ChannelIO) {
-    const ch = function(){ ch.c(arguments); }; ch.q = []; ch.c = a => ch.q.push(a); window.ChannelIO = ch;
-    const sc = document.createElement('script'); sc.async = true; sc.src = 'https://cdn.channel.io/plugin/ch-plugin-web.js';
-    sc.onerror = () => { window.ChannelIO = undefined; window.open('https://hanulservices.channel.io/home', '_blank', 'noopener'); };
-    document.head.appendChild(sc);
-    window.ChannelIO('boot', {pluginKey: CFG.CHANNEL_KEY});
-  }
-  window.ChannelIO('showMessenger');
-}
 async function ask(text){
   text = text.trim(); if (!text || busy) return;
   busy = true; $('#send').disabled = true; $('#msg').value = ''; grow(); $('#sugq').hidden = true;
@@ -324,7 +315,7 @@ async function ask(text){
   chat.push({role:'model', text:res.reply}); store.set('hs_chat', chat.slice(-30)); renderChat();
   rating(text, res.reply);
   const next = (res.suggestions || []).slice(0,3).map(s => [s, () => ask(s)]);
-  if (res.handoff) { next.unshift(['📝 Send this to our team', () => openTicket()]); if (state().open) next.push(['💬 Chat with our team', live]); }
+  if (res.handoff) { next.unshift(['📝 Send this to our team', () => openTicket()]); }
   const fc = formChip(res.topic); if (fc) next.unshift(fc);
   chips(next);
   // show the start of the new answer
@@ -333,7 +324,7 @@ async function ask(text){
 }
 const grow = () => { const t = $('#msg'); t.style.height = 'auto'; const h = t.scrollHeight + 3; t.style.height = Math.min(h, 120) + 'px'; t.style.overflowY = h > 120 ? 'auto' : 'hidden'; };
 $('#msg').addEventListener('input', () => { grow(); suggest(); });
-$('#menuBtn').onclick = () => { if (busy) return; home(); down(); };
+$('#menuBtn').onclick = () => { if (busy) return; const h = $('#home'); if (h) { h.remove(); return; } home(); down(); };
 $('#comp').onsubmit = e => { e.preventDefault(); ask($('#msg').value); };
 $('#msg').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); ask($('#msg').value); } };
 $('#reset').onclick = () => { if (busy) return; chat = []; sug = {topic:''}; store.set('hs_chat', chat); downs = 0; $('#sugq').hidden = true; clearForm(); renderChat(); };
@@ -483,7 +474,6 @@ loadFaq();
 const qs = new URLSearchParams(location.search), qt = qs.get('topic');
 if (TOPICS[qt]) { sug.topic = qt; $('#tTopic').value = qt; }
 $('#peek').onclick = () => $('#peek').classList.contains('out') ? $('#peek').classList.remove('out') : peekOut();
-$('#liveTop').onclick = live;
 const dr = local.get('hs_draft');
 if (dr && Date.now() - dr.t < 86400000) {
   $('#resume').hidden = false;
@@ -491,7 +481,7 @@ if (dr && Date.now() - dr.t < 86400000) {
   $('#resNo').onclick = () => { local.del('hs_draft'); $('#resume').hidden = true; draftOn = true; };
 } else { local.del('hs_draft'); draftOn = true; }
 if (qs.get('view') === 'ticket') openTicket(); else syncTopic();
-status(); setInterval(status, 30000);
+status(); setInterval(status, 30000); setInterval(peekOut, 5 * 60000);
 if (CFG.STATUS_URL) fetch(CFG.STATUS_URL).then(r => r.json()).then(j => { liveStatus = String(j.status || ''); status(); }).catch(() => {});
 </script>
 </body>
