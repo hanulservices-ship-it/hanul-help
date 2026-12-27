@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- VERSION: V1b. Talk With Us: AI chat first, ticket form fallback. Pairs with CSTalkCode_V1a.gs. Rename to index.html when uploading to GitHub Pages. -->
+<!-- VERSION: V1c. Talk With Us: AI chat first, ticket form fallback. Pairs with CSTalkCode_V1c.gs. Rename to index.html when uploading to GitHub Pages. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Talk With Us | Hanul Services</title>
@@ -59,6 +59,9 @@ textarea#tMsg{min-height:130px;resize:vertical}
 .ref{display:inline-block;margin:10px 0;padding:8px 16px;border-radius:12px;background:var(--pale);border:1px solid var(--line);font-weight:600;color:var(--blue)}
 .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .hp{position:absolute;left:-9999px}
+.mini{display:flex;flex-direction:column;gap:8px;flex:none}.chips{flex:none}.m{flex:none}
+.rate{align-items:center;font-size:12.5px;color:var(--muted)}.rate .chip{padding:3px 10px}
+.pdf{display:grid;place-items:center;width:64px;height:64px;border-radius:10px;border:1px solid var(--line);background:var(--pale);color:var(--blue);font-weight:600}
 </style>
 </head>
 <body>
@@ -75,20 +78,20 @@ textarea#tMsg{min-height:130px;resize:vertical}
       <textarea id="msg" maxlength="800" placeholder="Type your question…" aria-label="Your question" rows="1"></textarea>
       <button class="btn p" id="send" type="submit">Send</button>
     </form>
-    <div class="fine">AI (Google Gemini) can make mistakes. Please don't type passwords, OTPs, bank or ID numbers. <a href="https://www.hanulservices.com/privacy-policy" target="_blank" rel="noopener">Privacy</a> · <a href="https://hanulservices.channel.io/home" target="_blank" rel="noopener">Live chat</a></div>
+    <div class="fine">AI (Google Gemini) can make mistakes. Please don't type passwords, OTPs, bank or ID numbers. <a href="https://www.hanulservices.com/privacy-policy" target="_blank" rel="noopener">Privacy</a> · <a href="#" id="liveLink">Chat with our team</a></div>
   </section>
 
   <section class="sec" id="vTicket" hidden>
     <button class="btn o sm" id="back" type="button">‹ Back to chat</button>
     <h2 style="margin-top:12px">Send us a ticket</h2>
-    <div class="note">Average reply: about 15 minutes during working hours (8AM–12PM, 1PM–5PM, 8PM–10PM PHT). It can take longer off-hours, weekends and holidays.</div>
+    <div class="note">We're open 8AM–10PM PHT (breaks 11:30AM–12:29PM, 5PM–6:29PM, 7PM–7:59PM). Usual reply time is about 15 minutes during working hours.</div>
     <form id="tForm" novalidate>
       <div class="f" data-f="name"><label class="l" for="tName">Name</label><input type="text" id="tName" autocomplete="name" maxlength="80"><div class="err"></div></div>
       <div class="f" data-f="email"><label class="l" for="tEmail">Email <small>(we reply here)</small></label><input type="email" id="tEmail" autocomplete="email" autocapitalize="off" maxlength="120"><div class="err"></div></div>
       <div class="f" data-f="topic"><label class="l" for="tTopic">Topic</label><select id="tTopic"></select><div class="err"></div></div>
-      <div class="f"><label class="l" for="tRef">Reference / Request No. <small>(optional)</small></label><input type="text" id="tRef" maxlength="60"></div>
+      <div class="f" data-f="ref"><label class="l" for="tRef">Reference / Request No. <small id="refHint">(optional)</small></label><input type="text" id="tRef" maxlength="60"><label class="chk" id="noRefW" hidden style="margin-top:8px"><input type="checkbox" id="noRef"><span>I don't have one</span></label><div class="err"></div></div>
       <div class="f" data-f="msg"><label class="l" for="tMsg">Question/s</label><textarea id="tMsg" maxlength="3000" placeholder="Please tell us in detail."></textarea><div class="err"></div></div>
-      <div class="f"><label class="drop">📎 Add photos (only if necessary, up to 5, JPG/PNG)<input type="file" id="tFiles" accept="image/jpeg,image/png" multiple></label><div class="pv" id="pv"></div></div>
+      <div class="f"><label class="drop">📎 Add photos or PDF (only if necessary, up to 5)<input type="file" id="tFiles" accept="image/jpeg,image/png,application/pdf" multiple></label><div class="pv" id="pv"></div><div class="err" id="fileErr"></div></div>
       <div class="f" data-f="agree"><label class="chk"><input type="checkbox" id="tAgree"><span>I agree that Hanul Services may use these details to answer my concern, as described in the <a href="https://www.hanulservices.com/privacy-policy" target="_blank" rel="noopener">Privacy Policy</a>.</span></label><div class="err"></div></div>
       <input class="hp" type="text" id="tCode" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div class="err" id="formErr" style="margin-bottom:8px"></div>
@@ -99,7 +102,7 @@ textarea#tMsg{min-height:130px;resize:vertical}
   <section class="sec done" id="vDone" hidden>
     <h2>Your message has been received!</h2>
     <div class="ref" id="ref"></div>
-    <p>Please wait for our reply by email. Keep your ticket number.</p>
+    <p>We emailed you a confirmation (check spam too). Our reply will come by email. Keep your ticket number.</p>
     <div class="row"><button class="btn o" id="again" type="button">Back to chat</button><a class="btn p" href="https://www.hanulservices.com">Go to website ›</a></div>
   </section>
 </main>
@@ -110,19 +113,22 @@ const CFG = {
   SUBMIT_URL: 'https://script.google.com/macros/s/AKfycbyGyEMuOqc1R34CQ7mxUawl7jYH5skE0PKtLezvYBfLFVHdcmAThT47MoIGri9z93Ytnw/exec',
   // Your LiveData.gs web app (only "status" is shown in the header). '' = off.
   STATUS_URL: 'https://script.google.com/macros/s/AKfycby_5Qcag-wrqH01WglQfvwH4K9_0m1R2P-NkA1T2Eao3jQ4aEjKessitFGlbgdRCjYQGA/exec',
-  MAX_FILES: 5
+  MAX_FILES: 5,
+  CHANNEL_KEY: '12579ae5-1d62-4f6c-8f65-5feea4151e11'   // Channel Talk plugin key (public). Never put the Access secret here.
 };
-/* Keep this list the same as TOPICS in the Apps Script. The key works as a deep link: ?topic=medicine */
+/* Keep this list the same as TOPICS in the Apps Script. The key works as a deep link: ?topic=sea */
 const TOPICS = {
   batch:'📦 Track My Batch', payment:'💳 Payment & Billing', air:'✈️ Air Cargo', sea:'🚢 Sea Cargo',
   transfer:'💸 Money Transfer', order:'💿 Direct Order', buy:'🛒 Purchasing (PasaBUY)', ticket:'🎫 Ticketing Assistance',
-  medicine:'💊 Medicine Order Assistance', warehouse:'📍 Warehouse Addresses', damage:'⚠️ Damaged/Missing Item',
+  warehouse:'📍 Warehouse Addresses', damage:'⚠️ Damaged/Missing Item',
   address:'📝 Address Change', other:'❓ Other'
 };
 const $ = s => document.querySelector(s);
 const store = {get(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}}, set(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const sid = store.get('hs_sid') || Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('hs_sid', sid);
-let chat = store.get('hs_chat') || [], busy = false, files = [], sug = {topic:'', summary:''};
+let chat = store.get('hs_chat') || [], busy = false, files = [], sug = {topic:''}, faq = store.get('hs_faq') || [], reqId = '';
+const NEED_REF = ['batch','payment','damage','address'];
+const newId = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
 
 async function api(body){
   const c = new AbortController(), t = setTimeout(() => c.abort(), 45000);
@@ -156,16 +162,94 @@ const down = () => { $('#log').scrollTop = $('#log').scrollHeight; };
 function renderChat(){
   $('#log').textContent = '';
   bubble('a', "Annyeong! 👋 I'm Hanul's AI assistant. Ask me in English, Tagalog or Korean. If I can't solve it, I'll help you send our team a ticket.");
-  if (!chat.length) chips([
-    ['📦 Track my batch', () => ask('How can I track my batch?')],
-    ['💸 Rates today', () => ask('What are your exchange rates today?')],
-    ['✈️ Air vs 🚢 Sea', () => ask('What is the difference between your air cargo and sea cargo?')],
-    ['💊 Medicine order', () => ask('How does Medicine Order Assistance work?')],
-    ['⚠️ Damaged or missing', () => ask('My item is damaged or missing. What should I do?')],
-    ['🧑 Talk to a person', () => openTicket()]
-  ]);
   chat.forEach(m => bubble(m.role, m.text));
+  if (!chat.length) home();
   down();
+}
+function home(){
+  chips([
+    ['📦 Track my order', trackForm],
+    ['⚡ Quick answers', categories],
+    ['💸 Rates today', () => ask('What are your exchange rates today?')],
+    ['🧾 Check my ticket', statusForm],
+    ['💬 Chat with our team', live],
+    ['📝 Send a ticket', () => openTicket()]
+  ]);
+}
+/* ---------- quick answers: from your KB sheet, no AI needed ---------- */
+function say(role, text){ chat.push({role, text}); store.set('hs_chat', chat.slice(-30)); return bubble(role, text); }
+let faqLoad = null;
+const loadFaq = () => faqLoad || (faqLoad = !CFG.SUBMIT_URL ? Promise.resolve() : api({action:'faq'}).then(r => { faq = r.faq; store.set('hs_faq', faq); }).catch(() => { faqLoad = null; }));
+async function categories(){
+  if (!faq.length) { const w = bubble('a', ''); w.classList.add('dots'); down(); await loadFaq(); w.remove(); }
+  if (!faq.length) { bubble('a', "Quick answers didn't load. Please type your question below."); down(); return; }
+  bubble('a', 'Choose a topic:');
+  chips([...new Set(faq.map(r => r[0]))].map(c => [c, () => questions(c)])); down();
+}
+function questions(c){
+  bubble('a', c + ': what would you like to know?');
+  chips([...faq.filter(r => r[0] === c).map(r => [r[1], () => answer(r)]), ['‹ Topics', categories]]); down();
+}
+function answer(r){
+  say('user', r[1]); const d = say('model', r[2]); rating(r[1], r[2]);
+  chips([['More ' + r[0], () => questions(r[0])], ['‹ Topics', categories], ['📝 Send a ticket', () => openTicket()]]);
+  showStart(d);
+}
+function rating(q, a){
+  const w = document.createElement('div'); w.className = 'chips rate'; w.append('Helpful?');
+  [['👍', true], ['👎', false]].forEach(([t, good]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = t; b.setAttribute('aria-label', good ? 'Yes' : 'No');
+    b.onclick = () => {
+      if (CFG.SUBMIT_URL) api({action:'rate', sid, good, q, a}).catch(() => {});
+      w.textContent = good ? 'Thank you! 😊' : 'Sorry about that. ';
+      if (!good) { const t2 = document.createElement('button'); t2.type = 'button'; t2.className = 'chip'; t2.textContent = '📝 Send a ticket'; t2.onclick = () => openTicket(); w.appendChild(t2); }
+    };
+    w.appendChild(b);
+  });
+  $('#log').appendChild(w);
+}
+const showStart = el => { $('#log').scrollTop = el.offsetTop - $('#log').offsetTop - 60; };
+
+/* ---------- tracking and ticket status ---------- */
+function miniForm(fields, button, run){
+  const f = document.createElement('form'); f.className = 'mini';
+  fields.forEach(([name, ph, type]) => { const i = document.createElement('input'); i.type = type; i.name = name; i.placeholder = ph; i.required = true; i.maxLength = 120; i.setAttribute('aria-label', ph); f.appendChild(i); });
+  const b = document.createElement('button'); b.className = 'btn p'; b.textContent = button; f.appendChild(b);
+  f.onsubmit = async e => {
+    e.preventDefault(); if (b.disabled) return; b.disabled = true; b.textContent = 'Checking…';
+    let text;
+    try { if (!CFG.SUBMIT_URL) throw new Error('demo mode'); text = await run(Object.fromEntries(new FormData(f))); }
+    catch(err) { text = "Sorry, I couldn't check that (" + err.message + ")."; }
+    b.disabled = false; b.textContent = button; showStart(bubble('a', text));
+  };
+  $('#log').appendChild(f); down(); f.querySelector('input').focus();
+}
+function trackForm(){
+  bubble('a', 'Type your full order number:');
+  miniForm([['order','Order number','text']], 'Track', async v => {
+    const r = await api({action:'track', sid, order:v.order});
+    if (!r.results.length) return 'No shipment found for that number. Please check it, visit https://track.hanulservices.com or send us a ticket.';
+    return r.results.map(x => 'Status: ' + (x.status || 'No status yet') + (x.edd ? '\nExpected delivery: ' + x.edd : '') + (x.updated ? '\nLast updated: ' + x.updated : '')).join('\n\n');
+  });
+}
+function statusForm(){
+  bubble('a', 'Type your ticket number and the email you used:');
+  miniForm([['ticket','CS-000000-XXXXXX','text'], ['email','Email','email']], 'Check', async v => {
+    const r = await api({action:'status', sid, ticket:v.ticket, email:v.email});
+    return r.found ? 'Ticket ' + v.ticket.toUpperCase() + ': ' + r.status : 'No ticket matches that number and email.';
+  });
+}
+
+/* ---------- live chat (Channel Talk), loaded only when asked ---------- */
+function live(){
+  if (!window.ChannelIO) {
+    const ch = function(){ ch.c(arguments); }; ch.q = []; ch.c = a => ch.q.push(a); window.ChannelIO = ch;
+    const sc = document.createElement('script'); sc.async = true; sc.src = 'https://cdn.channel.io/plugin/ch-plugin-web.js';
+    sc.onerror = () => { window.ChannelIO = undefined; window.open('https://hanulservices.channel.io/home', '_blank', 'noopener'); };
+    document.head.appendChild(sc);
+    window.ChannelIO('boot', {pluginKey: CFG.CHANNEL_KEY});
+  }
+  window.ChannelIO('showMessenger');
 }
 async function ask(text){
   text = text.trim(); if (!text || busy) return;
@@ -180,24 +264,26 @@ async function ask(text){
   } catch(e) {
     res = {reply:"Sorry, I can't answer right now. Please send a ticket and our team will reply.", handoff:true, topic:'other', summary:text, suggestions:[]};
   }
-  sug = {topic: res.topic || '', summary: res.summary || text};
+  sug = {topic: res.topic || ''};
   chat.push({role:'model', text:res.reply}); store.set('hs_chat', chat.slice(-30)); renderChat();
+  rating(text, res.reply);
   const next = (res.suggestions || []).slice(0,3).map(s => [s, () => ask(s)]);
   if (res.handoff) next.unshift(['📝 Send this to our team', () => openTicket()]);
-  if (next.length) chips(next);
+  next.push(['☰ Menu', () => { home(); down(); }]); chips(next);
   // show the start of the new answer
   const all = document.querySelectorAll('.m.a'); $('#log').scrollTop = all[all.length-1].offsetTop - $('#log').offsetTop - 60;
   busy = false; $('#send').disabled = false;
 }
 $('#comp').onsubmit = e => { e.preventDefault(); ask($('#msg').value); };
 $('#msg').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); ask($('#msg').value); } };
-$('#reset').onclick = () => { if (busy) return; chat = []; sug = {topic:'',summary:''}; store.set('hs_chat', chat); renderChat(); };
+$('#reset').onclick = () => { if (busy) return; chat = []; sug = {topic:''}; store.set('hs_chat', chat); $('#tForm').reset(); files = []; reqId = ''; drawFiles(); needRef(); renderChat(); };
 
 /* ---------- ticket ---------- */
 const view = v => ['vChat','vTicket','vDone'].forEach(id => $('#'+id).hidden = id !== v);
 function openTicket(){
   if (sug.topic && TOPICS[sug.topic]) $('#tTopic').value = sug.topic;
-  if (!$('#tMsg').value.trim()) $('#tMsg').value = sug.summary || chat.filter(m => m.role === 'user').slice(-3).map(m => m.text).join('\n');
+  if (!$('#tMsg').value.trim()) $('#tMsg').value = chat.filter(m => m.role === 'user').slice(-3).map(m => m.text).join('\n');
+  needRef();
   view('vTicket'); window.scrollTo(0,0);
 }
 $('#toTicket').onclick = openTicket;
@@ -208,11 +294,15 @@ $('#tTopic').innerHTML = '<option value="">Select a topic…</option>' + Object.
 function drawFiles(){
   $('#pv').textContent = '';
   files.forEach((f,i) => {
-    const d = document.createElement('div'), img = document.createElement('img'), x = document.createElement('button');
-    img.src = 'data:image/jpeg;base64,' + f.data; img.alt = f.name; x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label','Remove');
-    x.onclick = () => { files.splice(i,1); drawFiles(); }; d.append(img,x); $('#pv').appendChild(d);
+    const d = document.createElement('div'), x = document.createElement('button');
+    let img;
+    if (f.pdf) { img = document.createElement('span'); img.className = 'pdf'; img.textContent = 'PDF'; img.title = f.name; }
+    else { img = document.createElement('img'); img.src = 'data:image/jpeg;base64,' + f.data; img.alt = f.name; }
+    x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label','Remove');
+    x.onclick = () => { files.splice(i,1); $('#fileErr').textContent = ''; drawFiles(); }; d.append(img,x); $('#pv').appendChild(d);
   });
 }
+const readPdf = file => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res({name:file.name, pdf:true, data:String(r.result).split(',')[1]}); r.onerror = rej; r.readAsDataURL(file); });
 const shrink = file => new Promise((res, rej) => {
   const url = URL.createObjectURL(file), im = new Image();
   im.onload = () => {
@@ -224,23 +314,40 @@ const shrink = file => new Promise((res, rej) => {
   im.onerror = rej; im.src = url;
 });
 $('#tFiles').onchange = async e => {
+  const skipped = [];
   for (const f of [...e.target.files]) {
-    if (files.length >= CFG.MAX_FILES || !/^image\/(jpeg|png)$/.test(f.type)) continue;
-    try { files.push(await shrink(f)); } catch(err){}
+    const pdf = f.type === 'application/pdf';
+    if (files.length >= CFG.MAX_FILES) { skipped.push(f.name + ' (limit is ' + CFG.MAX_FILES + ')'); continue; }
+    if (!pdf && !/^image\/(jpeg|png)$/.test(f.type)) { skipped.push(f.name + ' (only JPG, PNG or PDF)'); continue; }
+    if (pdf && f.size > 3000000) { skipped.push(f.name + ' (PDF must be under 3 MB)'); continue; }
+    try { const x = pdf ? await readPdf(f) : await shrink(f);
+      if (files.reduce((n, y) => n + y.data.length, x.data.length) > 12000000) skipped.push(f.name + ' (files are too big together)'); else files.push(x);
+    } catch(err) { skipped.push(f.name + ' (could not read)'); }
   }
+  $('#fileErr').textContent = skipped.length ? 'Not added: ' + skipped.join(', ') : '';
   e.target.value = ''; drawFiles();
 };
+function needRef(){
+  const need = NEED_REF.includes($('#tTopic').value);
+  $('#noRefW').hidden = !need; $('#refHint').textContent = need ? '(required)' : '(optional)';
+  if (!need) $('#noRef').checked = false;
+  setErr('ref', '');
+}
+$('#tTopic').addEventListener('change', needRef);
+$('#noRef').addEventListener('change', () => setErr('ref', ''));
+$('#tForm').addEventListener('input', () => { reqId = ''; });
 function setErr(k, msg){ const f = document.querySelector(`[data-f="${k}"]`); f.classList.toggle('bad', !!msg); f.querySelector('.err').textContent = msg; }
 $('#tForm').onsubmit = async e => {
   e.preventDefault();
   if ($('#tSend').disabled) return;
   const d = {action:'ticket', sid, name:$('#tName').value.trim(), email:$('#tEmail').value.trim(), topic:$('#tTopic').value,
     refNo:$('#tRef').value.trim(), message:$('#tMsg').value.trim(), code:$('#tCode').value, files,
-    chat:chat.slice(-10)};
+    chat:chat.slice(-10), noRef:$('#noRef').checked, requestId: reqId || (reqId = newId())};
   const errs = {
     name: d.name ? '' : 'Please enter your name.',
     email: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email) ? '' : 'Please enter a valid email.',
     topic: d.topic ? '' : 'Please choose a topic.',
+    ref: NEED_REF.includes(d.topic) && !d.refNo && !d.noRef ? 'Please enter it, or tick "I don\'t have one".' : '',
     msg: d.message.length >= 5 ? '' : 'Please tell us your question.',
     agree: $('#tAgree').checked ? '' : 'Please tick this to continue.'
   };
@@ -250,7 +357,7 @@ $('#tForm').onsubmit = async e => {
   $('#formErr').textContent = ''; $('#tSend').disabled = true; $('#tSend').textContent = 'Sending…';
   try {
     const r = CFG.SUBMIT_URL ? await api(d) : {ref:'DEMO-0000 (nothing was sent)'};
-    $('#ref').textContent = 'Ticket No. ' + r.ref; $('#tForm').reset(); files = []; drawFiles(); view('vDone'); window.scrollTo(0,0);
+    $('#ref').textContent = 'Ticket No. ' + r.ref; $('#tForm').reset(); files = []; reqId = ''; drawFiles(); needRef(); view('vDone'); window.scrollTo(0,0);
   } catch(err) {
     $('#formErr').textContent = "We couldn't send your ticket (" + err.message + "). Please try again.";
   }
@@ -258,10 +365,12 @@ $('#tForm').onsubmit = async e => {
 };
 
 /* ---------- start ---------- */
+$('#liveLink').onclick = e => { e.preventDefault(); live(); };
 renderChat();
+loadFaq();
 const qs = new URLSearchParams(location.search), qt = qs.get('topic');
 if (TOPICS[qt]) { sug.topic = qt; $('#tTopic').value = qt; }
-if (qs.get('view') === 'ticket') openTicket();
+if (qs.get('view') === 'ticket') openTicket(); else needRef();
 if (CFG.STATUS_URL) fetch(CFG.STATUS_URL).then(r => r.json()).then(j => { if (j.status) $('#status').textContent = 'Current Status: ' + j.status; }).catch(() => {});
 </script>
 </body>
