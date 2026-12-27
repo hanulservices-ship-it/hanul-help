@@ -1,12 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- VERSION: V1e. Help desk admin. Pairs with CSTalkCode_V1e.gs. Rename to admin.html when uploading. -->
+<!-- VERSION: V1f. Help desk admin. Pairs with CSTalkCode_V1f.gs. Rename to admin.html when uploading. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Admin | Hanul Help Desk</title>
+<meta name="theme-color" content="#27a9e1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Help Desk">
+<title>Help Desk</title>
+<link rel="icon" href="https://storage.tally.so/01e7150f-4635-4506-a3f3-3de82b327cc0/unnamed.png">
+<link rel="apple-touch-icon" href="https://storage.tally.so/01e7150f-4635-4506-a3f3-3de82b327cc0/unnamed.png">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--primary:#27a9e1;--blue:#1d75bd;--bg:#f1f2f2;--text:#1c1c1c;--body:#231f20;--muted:#58595b;--line:#c7eafb;--pale:#eaf6fd;--warn:#fffbeb;--warn-b:#fcd34d;--ok:#ecfdf5;--ok-b:#6ee7b7;--err:#dc2626}
@@ -61,18 +67,31 @@ textarea#tMsg{min-height:130px;resize:vertical}
 .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;overflow-wrap:anywhere;font-size:14px}
 .card.urgent{border-color:var(--err);border-width:2px}.hd{display:flex;justify-content:space-between;gap:8px}.tag{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--pale);color:var(--blue);white-space:nowrap}
 .pre{white-space:pre-wrap;margin:8px 0}details summary{cursor:pointer;color:var(--blue);margin:6px 0}.card select,.card textarea{margin-top:8px}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
-#code{letter-spacing:6px;text-align:center}</style>
+#code{letter-spacing:6px;text-align:center}
+.nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--pale);padding:4px;border-radius:14px;position:sticky;top:0;z-index:10;margin-bottom:12px}.nav button{border:0;background:none;border-radius:10px;padding:9px 2px;font:inherit;font-size:13px;font-weight:600;color:var(--blue);cursor:pointer}.nav button.on{background:#fff;color:var(--text);box-shadow:0 1px 4px rgba(29,117,189,.25)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.stats div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px;text-align:center;font-size:12px;color:var(--muted)}.stats b{display:block;font-size:20px;color:var(--blue)}.stats .wide{grid-column:1/-1}
+.card>summary{margin:0;color:var(--text);list-style:none}.card>summary::-webkit-details-marker{display:none}.card input[type=text],.card textarea,.card select{margin-top:8px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.card .bar{margin:8px 0 0}
+#newBar{position:fixed;left:12px;right:12px;bottom:12px;z-index:30}
+.ov{position:fixed;inset:0;background:rgba(28,28,28,.45);display:grid;place-items:center;z-index:60;padding:16px}.modal{background:#fff;border-radius:16px;padding:22px;width:min(100%,360px);text-align:center;display:grid;gap:10px}
+h3{margin:18px 0 8px;font-size:16px}a.btn{display:inline-block}
+</style>
 </head>
 <body>
 <header><img src="https://storage.tally.so/01e7150f-4635-4506-a3f3-3de82b327cc0/unnamed.png" alt="Hanul Services"><div class="t"><b>Help Desk Admin</b></div></header>
 <main class="wrap" id="app"></main>
+<button class="btn p" id="newBar" hidden></button>
 <script>
 /* Same /exec URL as index.html */
 const SUBMIT_URL = 'https://script.google.com/macros/s/AKfycbyGyEMuOqc1R34CQ7mxUawl7jYH5skE0PKtLezvYBfLFVHdcmAThT47MoIGri9z93Ytnw/exec';
+const LINKS = [['📦 Shipment tracker','https://track.hanulservices.com'],['🎫 Ticketing admin','https://ticketassist.hanulservices.com/admin.html']];
 const STATUSES = ['NEW','IN PROGRESS','WAITING FOR CLIENT','DONE'];
-const $ = s => document.querySelector(s);
+const TAB_NAMES = {'NEW':'New','IN PROGRESS':'In progress','WAITING FOR CLIENT':'Waiting','DONE':'Done'};
+const SUGGEST = {'Damaged/Missing Item':'Need photos (damaged or missing)', 'Payment & Billing':'Payment not yet found', 'Track My Batch':'Tracking update', 'Warehouse Addresses':'Warehouse address'};
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let TOKEN = '', T = [], TP = [], view = 'open', q = '', N = {text:'', closed:false};
+let TOKEN = '', D = null, page = 'tickets', tab = 'NEW', topic = '', q = '', kbq = '', dirty = {};
+const open = new Set(), drafts = {}, noteText = {};
 try { TOKEN = localStorage.getItem('hanul_help_admin') || ''; } catch(e){}
 const keep = () => { try { TOKEN ? localStorage.setItem('hanul_help_admin', TOKEN) : localStorage.removeItem('hanul_help_admin'); } catch(e){} };
 async function api(body){
@@ -81,7 +100,19 @@ async function api(body){
   if (!j.ok) { if (j.code === 'auth') { TOKEN = ''; keep(); login(); } throw new Error(j.error); }
   return j;
 }
+function ask(message, yes){
+  return new Promise(done => {
+    const d = document.createElement('div'); d.className = 'ov';
+    d.innerHTML = `<div class="modal"><b></b><button class="btn p y" type="button"></button><button class="btn o n" type="button">Not now</button></div>`;
+    d.querySelector('b').textContent = message; d.querySelector('.y').textContent = yes; document.body.appendChild(d);
+    d.querySelector('.y').onclick = () => { d.remove(); done(true); }; d.querySelector('.n').onclick = () => { d.remove(); done(false); };
+  });
+}
+const toast = (b, m) => { const old = b.dataset.old || (b.dataset.old = b.textContent); b.textContent = m; setTimeout(() => b.textContent = old, 1600); };
+const copy = (b, text) => navigator.clipboard.writeText(text).then(() => toast(b, 'Copied ✓'), () => toast(b, 'Could not copy'));
+
 function login(){
+  $('#newBar').hidden = true;
   $('#app').innerHTML = `<section class="sec"><h2>Sign in to admin</h2><p>We email you a 6-digit code. This phone stays signed in for 7 days.</p>
     <button class="btn p full" id="send">Email me a login code</button>
     <div class="f" style="margin-top:14px"><label class="l" for="code">Login code</label><input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
@@ -92,55 +123,147 @@ function login(){
   $('#in').onclick = go; $('#code').oninput = e => { if (/^\d{6}$/.test(e.target.value)) go(); };
 }
 async function load(){
-  $('#app').innerHTML = '<section class="sec">Loading…</section>';
-  try { const r = await api({action:'adminList'}); T = r.tickets; TP = r.templates; N = r.notice || N; draw(); }
-  catch(e){ if (TOKEN) { $('#app').innerHTML = '<section class="sec"><div class="err">' + esc(e.message) + '</div><button class="btn p" id="retry">Try again</button></section>'; $('#retry').onclick = load; } }
+  $('#newBar').hidden = true;
+  if (!D) $('#app').innerHTML = '<section class="sec">Loading…</section>';
+  try { D = await api({action:'adminList'}); dirty = {}; draw(); }
+  catch(e){ if (TOKEN) { $('#app').innerHTML = '<section class="sec"><div class="err">' + esc(e.message) + '</div><button class="btn p" data-go="reload">Try again</button></section>'; } }
 }
-const urgent = t => t.status !== 'DONE' && (/Damaged|Payment/.test(t.topic) || /scam|wrong account|refund|urgent|asap|missing/i.test(t.message));
+const urgent = t => t.status !== 'DONE' && (t.topic === 'Damaged/Missing Item' || /scam|wrong (account|bank|number)|missing|damaged/i.test(t.message));
+const ago = ms => { const m = Math.max(0, Math.floor((Date.now() - ms) / 60000)); return m < 60 ? m + 'm' : m < 1440 ? Math.floor(m/60) + 'h' : Math.floor(m/1440) + 'd'; };
+const day = ms => new Date(ms + 8*3600e3).toISOString().slice(0,10);
+function nav(){ return `<nav class="nav">${[['tickets','🎫 Tickets'],['answers','💡 Answers'],['templates','✉️ Replies'],['more','⚙️ More']].map(([v,t]) => `<button type="button" data-page="${v}" class="${page===v?'on':''}">${t}</button>`).join('')}</nav>`; }
 function draw(){
-  const open = T.filter(t => t.status !== 'DONE').length;
-  $('#app').innerHTML = `<div class="tabs"><button class="btn ${view==='open'?'p':'o'} sm" data-v="open">To do (${open})</button><button class="btn ${view==='all'?'p':'o'} sm" data-v="all">All (${T.length})</button><button class="btn o sm" data-v="refresh">↻ Refresh</button><button class="btn o sm" data-v="out">Sign out</button></div>
-    <details class="card"><summary>📢 Announcement and holiday${N.text || N.closed ? ' (on)' : ''}</summary>
-    <div class="f"><label class="l" for="ann">Announcement on the help page (leave empty for none)</label><input type="text" id="ann" maxlength="140" placeholder="e.g. No Korea flights this Friday" value="${esc(N.text)}"></div>
-    <label class="chk"><input type="checkbox" id="hol"${N.closed ? ' checked' : ''}><span>Closed today (holiday). Turns off by itself tomorrow.</span></label>
-    <button class="btn p sm" id="annSave" style="margin-top:10px">Save</button></details>
-    <div class="f"><input type="text" id="q" placeholder="Search name, email or ticket no." value="${esc(q)}"></div><div id="list"></div>`;
-  $('#q').oninput = e => { q = e.target.value; list(); }; list();
-  $('#annSave').onclick = async e => { const b = e.target; try { N = (await api({action:'adminNotice', text:$('#ann').value, closed:$('#hol').checked})).notice; toast(b, 'Saved ✓'); } catch(x){ toast(b, x.message); } };
+  if (!D) return;
+  $('#app').innerHTML = nav() + ({tickets, answers, templates, more}[page])();
+  if (page === 'tickets') list();
+  if (page === 'answers') filterKb();
+}
+
+/* ---------- tickets ---------- */
+function tickets(){
+  const T = D.tickets, week = Date.now() - 7*86400000;
+  const counts = T.reduce((o,t) => (o[t.topic] = (o[t.topic]||0) + 1, o), {}), top = Object.entries(counts).sort((a,b) => b[1]-a[1])[0];
+  return `<div class="stats"><div><b>${T.filter(t => day(t.ts) === day(Date.now())).length}</b>new today</div><div><b>${T.filter(t => t.status !== 'DONE').length}</b>unfinished</div><div><b>${T.filter(t => t.done > week).length}</b>done in 7 days</div>${top ? `<div class="wide">Top topic: ${esc(top[0])} (${top[1]})</div>` : ''}</div>
+  <div class="bar">${STATUSES.map(s => `<button class="btn ${tab===s?'p':'o'} sm" data-tab="${s}">${TAB_NAMES[s]} (${T.filter(t => t.status===s).length})</button>`).join('')}</div>
+  <div class="f"><select id="topic" aria-label="Topic filter"><option value="">All topics</option>${[...new Set(T.map(t => t.topic))].map(x => `<option${x===topic?' selected':''}>${esc(x)}</option>`).join('')}</select></div>
+  <div class="f"><input type="text" id="q" placeholder="Search name, email or ticket no." value="${esc(q)}"></div><div id="list"></div>`;
 }
 function list(){
   const k = q.trim().toLowerCase();
-  const rows = T.map((t,i) => [t,i]).filter(([t]) => k ? [t.no,t.name,t.email,t.ref].join(' ').toLowerCase().includes(k) : view === 'all' || t.status !== 'DONE')
-    .sort((a,b) => urgent(b[0]) - urgent(a[0]));
-  $('#list').innerHTML = rows.map(([t,i]) => `<div class="card${urgent(t)?' urgent':''}" data-i="${i}">
-    <div class="hd"><b>${esc(t.name)}</b><span class="tag">${urgent(t)?'⚠️ URGENT · ':''}${esc(t.status)}</span></div>
-    <div>${esc(t.no)} · ${esc(t.date)}</div><div>${esc(t.topic)}${t.ref?' · Ref: '+esc(t.ref):''}</div><div>${esc(t.email)}</div>
-    <div class="pre">${esc(t.message)}</div>
+  const rows = D.tickets.filter(t => (k ? [t.no,t.name,t.email,t.ref].join(' ').toLowerCase().includes(k) : t.status === tab) && (!topic || t.topic === topic))
+    .sort((a,b) => urgent(b) - urgent(a) || (a.status === 'DONE' ? b.ts - a.ts : a.ts - b.ts));
+  $('#list').innerHTML = rows.map(card).join('') || '<section class="sec">Nothing here. 🎉</section>';
+}
+function draftFor(t){
+  if (drafts[t.no] === undefined) { const x = D.templates.find(r => r[0] === (SUGGEST[t.topic] || 'General reply')) || D.templates[0]; drafts[t.no] = x ? fill(x[1], t) : ''; }
+  return drafts[t.no];
+}
+const fill = (text, t) => String(text).replaceAll('{name}', t.name).replaceAll('{ticket}', t.no);
+function card(t){
+  const sug = SUGGEST[t.topic] || 'General reply';
+  return `<details class="card${urgent(t)?' urgent':''}" data-no="${esc(t.no)}"${open.has(t.no)?' open':''}>
+    <summary><div class="hd"><b>${esc(t.name)}</b><span class="tag">${urgent(t)?'⚠️ ':''}${t.status==='DONE'?'Done':'Waiting '+ago(t.ts)}</span></div><div>${esc(t.topic)} · ${esc(t.no)}</div></summary>
+    <div>${esc(t.date)}${t.ref?' · Ref: '+esc(t.ref):''}</div><div>${esc(t.email)}</div><div class="pre">${esc(t.message)}</div>
     <div>${String(t.files||'').split('\n').filter(u => /^https:\/\//.test(u)).map((u,n) => `<a href="${esc(u)}" target="_blank" rel="noopener">File ${n+1}</a>`).join(' · ')}</div>
     ${t.chat?`<details><summary>Chat before ticket</summary><div class="pre">${esc(t.chat)}</div></details>`:''}
-    <select class="tp" aria-label="Reply template"><option value="">Choose a reply template…</option>${TP.map((x,n) => `<option value="${n}">${esc(x[0])}</option>`).join('')}</select>
-    <div class="draft" hidden><textarea class="body" rows="8"></textarea><div class="tabs" style="margin-top:8px"><button class="btn p sm" data-a="copy">Copy reply</button><button class="btn o sm" data-a="mail">Copy email address</button><button class="btn o sm" data-a="subj">Copy subject</button></div></div>
+    <select class="tp" aria-label="Reply template">${D.templates.map((x,n) => `<option value="${n}"${x[0]===sug?' selected':''}>${esc(x[0])}</option>`).join('')}</select>
+    <textarea class="body" rows="8" aria-label="Reply">${esc(draftFor(t))}</textarea>
+    <div class="bar"><button class="btn o sm" data-a="ai">✨ Draft with AI</button><button class="btn p sm" data-a="mail">Open in email</button><button class="btn o sm" data-a="all">Copy all</button></div>
+    <div class="bar"><button class="btn o sm" data-a="email">Copy email</button><button class="btn o sm" data-a="subj">Copy subject</button><button class="btn o sm" data-a="copy">Copy reply</button></div>
     <select class="st" aria-label="Status">${STATUSES.map(s => `<option${s===t.status?' selected':''}>${s}</option>`).join('')}</select>
-    <textarea class="nt" rows="2" placeholder="Your private notes">${esc(t.notes)}</textarea><button class="btn o sm" data-a="note" style="margin-top:8px">Save note</button></div>`).join('') || '<section class="sec">Nothing here. 🎉</section>';
+    <textarea class="nt" rows="2" placeholder="Your private notes">${esc(noteText[t.no] ?? t.notes)}</textarea>
+    <div class="bar"><button class="btn o sm" data-a="note">Save note</button><button class="btn o sm" data-a="del">🗑️ Delete</button></div></details>`;
 }
-const toast = (b, m) => { const old = b.textContent; b.textContent = m; setTimeout(() => b.textContent = old, 1500); };
-const copy = (b, text) => navigator.clipboard.writeText(text).then(() => toast(b, 'Copied ✓'), () => toast(b, 'Press and hold to copy'));
+async function setStatus(t, status){ await api({action:'adminSet', no:t.no, status}); t.status = status; t.done = status === 'DONE' ? Date.now() : 0; const y = scrollY; draw(); scrollTo(0,y); }
+async function ticketAction(b){
+  const c = b.closest('.card'), t = D.tickets.find(x => x.no === c.dataset.no), a = b.dataset.a;
+  const body = c.querySelector('.body').value, subject = 'Re: your message [' + t.no + ']';
+  const waiting = async () => { if (t.status !== 'WAITING FOR CLIENT' && t.status !== 'DONE' && await ask('Mark as waiting for client?', 'Yes, mark it')) await setStatus(t, 'WAITING FOR CLIENT'); };
+  try {
+    if (a === 'email') return copy(b, t.email);
+    if (a === 'subj') return copy(b, subject);
+    if (a === 'copy') { await copy(b, body); return waiting(); }
+    if (a === 'all') { await copy(b, 'To: ' + t.email + '\nSubject: ' + subject + '\n\n' + body); return waiting(); }
+    if (a === 'mail') { location.href = 'mailto:' + encodeURIComponent(t.email).replace('%40','@') + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body); setTimeout(waiting, 800); return; }
+    if (a === 'note') { const v = c.querySelector('.nt').value; await api({action:'adminSet', no:t.no, notes:v}); t.notes = v; return toast(b, 'Saved ✓'); }
+    if (a === 'ai') { b.disabled = true; b.textContent = 'Writing…';
+      const r = await api({action:'adminDraft', no:t.no}); drafts[t.no] = fill(r.text, t); c.querySelector('.body').value = drafts[t.no]; b.disabled = false; b.textContent = '✨ Draft with AI'; return; }
+    if (a === 'del') { if (!await ask('Delete ticket ' + t.no + ' and its files? This cannot be undone here.', 'Delete')) return;
+      await api({action:'adminDelete', no:t.no}); D.tickets = D.tickets.filter(x => x !== t); open.delete(t.no); return draw(); }
+  } catch(x) { b.disabled = false; toast(b, x.message); }
+}
+
+/* ---------- answers ---------- */
+function answers(){
+  return `<h3>Questions the AI passed to you</h3>${D.unanswered.map((u,i) => `<div class="card"><div>${esc(u.q)}</div><div class="bar"><button class="btn p sm" data-u="add" data-i="${i}">Add answer</button><button class="btn o sm" data-u="drop" data-i="${i}">Dismiss</button></div></div>`).join('') || '<div class="card">None. 🎉</div>'}
+  <details class="card"><summary>👎 Answers marked not helpful (${D.bad.length})</summary>${D.bad.map(x => `<div class="pre"><b>${esc(x.q)}</b>\n${esc(x.a)}</div>`).join('') || '<div>None.</div>'}</details>
+  <h3>Help page answers (${D.kb.length})</h3><div class="bar"><button class="btn o sm" data-kb="new">+ New answer</button><button class="btn p sm" data-kb="save">Save answers</button></div>
+  <div class="f"><input type="text" id="kbq" placeholder="Search answers" value="${esc(kbq)}"></div>
+  <div id="kb">${D.kb.map((r,i) => `<details class="card kbc" data-i="${i}"${r.open?' open':''}><summary><b>${esc(r[1]||'New question')}</b><div>${esc(r[0])}</div></summary>
+    <input type="text" data-k="0" value="${esc(r[0])}" placeholder="Topic, e.g. Air Cargo"><input type="text" data-k="1" value="${esc(r[1])}" placeholder="Question"><textarea data-k="2" rows="5" placeholder="Answer">${esc(r[2])}</textarea>
+    <div class="bar"><button class="btn o sm" data-kb="del">Remove</button></div></details>`).join('')}</div>`;
+}
+function filterKb(){ const k = kbq.trim().toLowerCase(); $$('.kbc').forEach(c => c.hidden = !!k && !D.kb[c.dataset.i].slice(0,3).join(' ').toLowerCase().includes(k)); }
+function templates(){
+  return `<p>Use {name} and {ticket} where you want them filled in.</p><div class="bar"><button class="btn o sm" data-tpl="new">+ New template</button><button class="btn p sm" data-tpl="save">Save templates</button></div>
+  ${D.templates.map((r,i) => `<div class="card tpl" data-i="${i}"><input type="text" data-k="0" value="${esc(r[0])}" placeholder="Title"><textarea data-k="1" rows="7" placeholder="Reply text">${esc(r[1])}</textarea><div class="bar"><button class="btn o sm" data-tpl="del">Remove</button></div></div>`).join('')}`;
+}
+function more(){
+  const N = D.notice;
+  return `<div class="card"><b>📢 Announcement and holiday</b><div class="f" style="margin-top:8px"><label class="l" for="ann">Announcement on the help page (leave empty for none)</label><input type="text" id="ann" maxlength="140" placeholder="e.g. No Korea flights this Friday" value="${esc(N.text)}"></div>
+    <label class="chk"><input type="checkbox" id="hol"${N.closed?' checked':''}><span>Closed today (holiday). Turns off by itself tomorrow.</span></label><button class="btn p sm" data-go="ann" style="margin-top:10px">Save</button></div>
+    <div class="card"><b>Shortcuts</b><div class="bar">${LINKS.map(l => `<a class="btn o sm" href="${l[1]}" target="_blank" rel="noopener">${l[0]}</a>`).join('')}</div></div>
+    <div class="card"><b>Add to your home screen</b><div>Open this page in Chrome, tap ⋮, then "Add to Home screen".</div></div>
+    <div class="bar"><button class="btn o sm" data-go="reload">↻ Refresh data</button><button class="btn o sm" data-go="out">Sign out</button></div>`;
+}
+
+document.addEventListener('toggle', e => {
+  const d = e.target; if (d.dataset?.no) d.open ? open.add(d.dataset.no) : open.delete(d.dataset.no);
+  if (d.classList?.contains('kbc')) D.kb[d.dataset.i].open = d.open;
+}, true);
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.id === 'q') { q = el.value; return list(); }
+  if (el.id === 'kbq') { kbq = el.value; return filterKb(); }
+  const k = el.closest('.kbc'); if (k) { D.kb[k.dataset.i][el.dataset.k] = el.value; dirty.kb = 1; return; }
+  const tp = el.closest('.tpl'); if (tp) { D.templates[tp.dataset.i][el.dataset.k] = el.value; dirty.tpl = 1; return; }
+  const c = el.closest('.card[data-no]'); if (!c) return;
+  if (el.classList.contains('body')) drafts[c.dataset.no] = el.value;
+  if (el.classList.contains('nt')) noteText[c.dataset.no] = el.value;
+});
 document.addEventListener('change', async e => {
-  const c = e.target.closest('.card'); if (!c) return; const t = T[c.dataset.i];
-  if (e.target.classList.contains('tp')) { const x = TP[e.target.value]; c.querySelector('.draft').hidden = !x; if (x) c.querySelector('.body').value = String(x[1]).replaceAll('{name}', t.name).replaceAll('{ticket}', t.no); }
-  if (e.target.classList.contains('st')) { try { await api({action:'adminSet', no:t.no, status:e.target.value}); t.status = e.target.value; c.querySelector('.tag').textContent = (urgent(t) ? '⚠️ URGENT · ' : '') + t.status; c.classList.toggle('urgent', urgent(t)); document.querySelector('[data-v="open"]').textContent = 'To do (' + T.filter(x => x.status !== 'DONE').length + ')'; } catch(x){ alert(x.message); e.target.value = t.status; } }
+  if (e.target.id === 'topic') { topic = e.target.value; return list(); }
+  const c = e.target.closest('.card[data-no]'); if (!c) return; const t = D.tickets.find(x => x.no === c.dataset.no);
+  if (e.target.classList.contains('tp')) { drafts[t.no] = fill(D.templates[e.target.value][1], t); c.querySelector('.body').value = drafts[t.no]; }
+  if (e.target.classList.contains('st')) { try { await setStatus(t, e.target.value); } catch(x) { e.target.value = t.status; } }
 });
 document.addEventListener('click', async e => {
-  const v = e.target.closest('[data-v]')?.dataset.v;
-  if (v === 'refresh') return load();
-  if (v === 'out') { try { await api({action:'adminSignOut'}); } catch(x){} TOKEN = ''; keep(); return login(); }
-  if (v) { view = v; return draw(); }
-  const b = e.target.closest('[data-a]'); if (!b) return; const c = b.closest('.card'), t = T[c.dataset.i];
-  if (b.dataset.a === 'copy') copy(b, c.querySelector('.body').value);
-  if (b.dataset.a === 'mail') copy(b, t.email);
-  if (b.dataset.a === 'subj') copy(b, 'Re: your message [' + t.no + ']');
-  if (b.dataset.a === 'note') { try { t.notes = c.querySelector('.nt').value; await api({action:'adminSet', no:t.no, notes:t.notes}); toast(b, 'Saved ✓'); } catch(x){ toast(b, x.message); } }
+  const b = e.target.closest('button'); if (!b || b.closest('.ov')) return; const d = b.dataset;
+  if (b.id === 'newBar') { open.clear(); page = 'tickets'; tab = 'NEW'; if (dirty.kb || dirty.tpl) { if (!await ask('You have unsaved edits. Reload anyway?', 'Reload')) return; } return load(); }
+  if (d.page) { page = d.page; return draw(); }
+  if (d.tab) { tab = d.tab; q = ''; return draw(); }
+  if (d.a) return ticketAction(b);
+  try {
+    if (d.go === 'reload') return load();
+    if (d.go === 'out') { try { await api({action:'adminSignOut'}); } catch(x){} TOKEN = ''; D = null; keep(); return login(); }
+    if (d.go === 'ann') { D.notice = (await api({action:'adminNotice', text:$('#ann').value, closed:$('#hol').checked})).notice; return toast(b, 'Saved ✓'); }
+    if (d.kb === 'new') { kbq = ''; D.kb.unshift(Object.assign(['', '', ''], {open:true})); dirty.kb = 1; return draw(); }
+    if (d.kb === 'del') { if (await ask('Remove this answer? Tap Save answers after.', 'Remove')) { D.kb.splice(b.closest('.kbc').dataset.i, 1); dirty.kb = 1; draw(); } return; }
+    if (d.kb === 'save') { if (D.kb.some(r => !r[1].trim() || !r[2].trim())) return toast(b, 'Fill every question and answer'); await api({action:'adminKB', list:D.kb.map(r => r.slice(0,3))}); dirty.kb = 0; return toast(b, 'Saved ✓'); }
+    if (d.tpl === 'new') { D.templates.unshift(['', '']); dirty.tpl = 1; return draw(); }
+    if (d.tpl === 'del') { if (await ask('Remove this template? Tap Save templates after.', 'Remove')) { D.templates.splice(b.closest('.tpl').dataset.i, 1); dirty.tpl = 1; draw(); } return; }
+    if (d.tpl === 'save') { if (D.templates.some(r => !String(r[0]).trim() || !String(r[1]).trim())) return toast(b, 'Fill every title and text'); await api({action:'adminTemplates', list:D.templates}); dirty.tpl = 0; return toast(b, 'Saved ✓'); }
+    if (d.u) { const u = D.unanswered[d.i];
+      if (d.u === 'add') { kbq = ''; D.kb.unshift(Object.assign([u.topic || 'General', u.q, ''], {open:true})); dirty.kb = 1; }
+      await api({action:'adminUnanswered', q:u.q}); D.unanswered = D.unanswered.filter(x => x.q !== u.q); return draw(); }
+  } catch(x) { toast(b, x.message); }
 });
+/* new-ticket check, every 3 minutes while the page is open */
+setInterval(async () => {
+  if (!TOKEN || !D || document.hidden) return;
+  try { const n = (await api({action:'adminPing'})).ids.filter(id => !D.tickets.some(t => t.no === id)).length;
+    if (n) { $('#newBar').textContent = '🔄 ' + n + ' new ticket' + (n > 1 ? 's' : '') + '. Tap to show'; $('#newBar').hidden = false; } } catch(e){}
+}, 180000);
 TOKEN ? load() : login();
 </script>
 </body>
