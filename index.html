@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- VERSION: V1j. Talk With Us: AI chat first, ticket form fallback. Pairs with CSTalkCode_V1j.gs. Rename to index.html when uploading to GitHub Pages. -->
+<!-- VERSION: V1l. Talk With Us: AI chat first, ticket form fallback. Pairs with CSTalkCode_V1l.gs. Rename to index.html when uploading to GitHub Pages. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Talk With Us | Hanul Services</title>
@@ -230,12 +230,25 @@ function renderChat(){
 function home(){
   const w = chips([
     ['📦 Track my order', trackForm],
-    ['💱 Rates today', () => ask('What are your exchange rates today?')],
+    ['💱 Rates today', ratesNow],
     ['🗂️ Open a form', formsMenu],
     ['🧾 Check my ticket', statusForm],
     ['📝 Send a ticket', () => openTicket()]
   ]);
   w.id = 'home';
+}
+/* ---------- live rates, straight from your rate sheet (no AI) ---------- */
+async function ratesNow(){
+  if (busy) return; busy = true;
+  say('user', 'Rates today'); renderChat(); const wait = bubble('a', ''); wait.classList.add('typing'); wait.innerHTML = '<i></i><i></i><i></i>'; down();
+  let text;
+  try {
+    const j = await (await fetch(CFG.STATUS_URL)).json();
+    if (!(j.krw && j.rushrate && j.thb)) throw new Error('no rate');
+    const at = new Date().toLocaleString('en-US', {timeZone:'Asia/Manila', month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
+    text = 'Here are our live transfer rates as of ' + at + ' (PHT):\nKorea standard (KRBT): 1 KRW = ' + j.krw + ' PHP\nKorea rush (KRBTR): 1 KRW = ' + j.rushrate + ' PHP\nThailand (THBT): 1 PHP = ' + j.thb + ' THB\nYour rate is locked when you submit the transfer form ^^';
+  } catch(e) { text = "I couldn't load the live rates just now. Please open the Money Transfer form to see them 🙏🏻"; }
+  wait.remove(); const d = say('model', text); const f = formChip('transfer'); chips([f, teamChip()]); showStart(d); busy = false;
 }
 /* ---------- quick answers: from your KB sheet, no AI needed ---------- */
 function say(role, text){ chat.push({role, text}); store.set('hs_chat', chat.slice(-30)); return bubble(role, text); }
@@ -247,11 +260,19 @@ function answer(r){
   const f = formChip(r[0]); chips([...(f ? [f] : []), ['📝 Send a ticket', () => openTicket()]]);
   showStart(d);
 }
-const STOP = new Set('the a an is are do does i my you your how what when can to of for and or in on it me we ko ang po ba sa ng magkano'.split(' '));
+const STOP = new Set('the a an is are am do does did i my me you your we it its this that how what when where why can could will would should to of for and or in on at be been if not no yes please po ba sa ng ko mo ang lang naman may hi hello'.split(' '));
+const SAME = {magkano:'much', bayad:'pay', magbayad:'pay', padala:'transfer', send:'transfer', kailan:'when', nasaan:'where', asan:'where', sira:'damaged', broken:'damaged', nawala:'lost', missing:'lost', kanselahin:'cancel', refunded:'refund', shipping:'cargo', fee:'fees', price:'much', cost:'much', rates:'rate', delivery:'deliver'};
+const stem = w => (SAME[w] || w).replace(/(ing|ed|es|s)$/, m => (SAME[w] || w).length - m.length >= 3 ? '' : m);
 function suggest(){
-  const words = $('#msg').value.toLowerCase().match(/[a-z0-9]{3,}/g), box = $('#sugq'); box.textContent = '';
-  const keys = (words || []).filter(w => !STOP.has(w));
-  const hits = !keys.length ? [] : faq.map(r => { const q = (r[0] + ' ' + r[1]).toLowerCase(); return [keys.filter(w => q.includes(w)).length, r]; }).filter(x => x[0] === keys.length).slice(0,3);
+  const typed = $('#msg').value.toLowerCase(), box = $('#sugq'); box.textContent = '';
+  const keys = [...new Set((typed.match(/[a-z0-9.]{2,}/g) || []).filter(w => !STOP.has(w)).map(stem))].filter(w => w.length > 1);
+  // score every answer: words in the question count most, words in the topic or answer count less
+  const hits = !keys.length || typed.length < 3 ? [] : faq.map(r => {
+    const q = r[1].toLowerCase(), rest = (r[0] + ' ' + r[2]).toLowerCase();
+    let n = 0, score = 0;
+    keys.forEach(w => { if (q.includes(w)) { n++; score += 3; } else if (rest.includes(w)) { n++; score += 1; } });
+    return [n >= Math.ceil(keys.length * .6) ? score - q.length / 500 : 0, r];
+  }).filter(x => x[0] >= 1.5).sort((a,b) => b[0] - a[0]).slice(0,4);
   hits.forEach(([, r]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = r[1]; b.onclick = () => { if (!busy) answer(r); }; box.appendChild(b); });
   box.hidden = !hits.length;
 }
@@ -297,7 +318,8 @@ function statusForm(){
   say('model', 'Please type your ticket number and the email you used, so I can check it~');
   miniForm([['ticket','CS-000000-XXXXXX','text'], ['email','Email','email']], 'Check', async v => {
     const r = await api({action:'status', sid, ticket:v.ticket, email:v.email});
-    return r.found ? 'Your ticket ' + v.ticket.toUpperCase() + ' is currently marked ' + r.status + ' ^^' : 'No ticket matches that number and email. Please check both 🙏🏻';
+    const say2 = {'NEW':"has been received and is waiting for our team 😊", 'IN PROGRESS':"is being worked on by our team ^^", 'WAITING FOR CLIENT':"is waiting for your reply, so please check your email and spam folder 🙏🏻", 'DONE':"is completed. You can reply to our email if you need anything else ^^"};
+    return r.found ? 'Your ticket ' + v.ticket.toUpperCase() + ' ' + (say2[r.status] || 'is marked ' + r.status + ' 😊') : 'No ticket matches that number and email. Please check both 🙏🏻';
   });
 }
 
