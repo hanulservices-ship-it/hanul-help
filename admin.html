@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- VERSION: V1f. Help desk admin. Pairs with CSTalkCode_V1f.gs. Rename to admin.html when uploading. -->
+<!-- VERSION: V1h. Help desk admin. Pairs with CSTalkCode_V1h.gs. Rename to admin.html when uploading. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -90,7 +90,7 @@ const TAB_NAMES = {'NEW':'New','IN PROGRESS':'In progress','WAITING FOR CLIENT':
 const SUGGEST = {'Damaged/Missing Item':'Need photos (damaged or missing)', 'Payment & Billing':'Payment not yet found', 'Track My Batch':'Tracking update', 'Warehouse Addresses':'Warehouse address'};
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let TOKEN = '', D = null, page = 'tickets', tab = 'NEW', topic = '', q = '', kbq = '', dirty = {};
+let TOKEN = '', D = null, page = 'tickets', tab = 'NEW', topic = '', q = '', kbq = '', dirty = {}, asked = {text:'', reply:'', why:''};
 const open = new Set(), drafts = {}, noteText = {};
 try { TOKEN = localStorage.getItem('hanul_help_admin') || ''; } catch(e){}
 const keep = () => { try { TOKEN ? localStorage.setItem('hanul_help_admin', TOKEN) : localStorage.removeItem('hanul_help_admin'); } catch(e){} };
@@ -195,15 +195,18 @@ async function ticketAction(b){
 
 /* ---------- answers ---------- */
 function answers(){
-  return `<h3>Questions the AI passed to you</h3>${D.unanswered.map((u,i) => `<div class="card"><div>${esc(u.q)}</div><div class="bar"><button class="btn p sm" data-u="add" data-i="${i}">Add answer</button><button class="btn o sm" data-u="drop" data-i="${i}">Dismiss</button></div></div>`).join('') || '<div class="card">None. 🎉</div>'}
+  return `<div class="card"><b>✨ Ask AI for a reply</b><textarea id="askIn" rows="3" maxlength="2000" placeholder="Paste the client's message here">${esc(asked.text)}</textarea><div class="bar"><button class="btn p sm" data-go="ask">Suggest reply</button></div>
+  ${asked.reply ? `<textarea id="askOut" rows="7" aria-label="Suggested reply">${esc(asked.reply)}</textarea><div class="bar"><button class="btn o sm" data-go="askcopy">📋 Copy reply</button></div><div class="pre"><b>For you only</b>\n${esc(asked.why)}</div>` : ''}</div>
+  <h3>Questions the AI passed to you</h3>${D.unanswered.map((u,i) => `<div class="card"><div>${esc(u.q)}</div><div class="bar"><button class="btn p sm" data-u="add" data-i="${i}">Add answer</button><button class="btn o sm" data-u="drop" data-i="${i}">Dismiss</button></div></div>`).join('') || '<div class="card">None. 🎉</div>'}
   <details class="card"><summary>👎 Answers marked not helpful (${D.bad.length})</summary>${D.bad.map(x => `<div class="pre"><b>${esc(x.q)}</b>\n${esc(x.a)}</div>`).join('') || '<div>None.</div>'}</details>
   <h3>Help page answers (${D.kb.length})</h3><div class="bar"><button class="btn o sm" data-kb="new">+ New answer</button><button class="btn p sm" data-kb="save">Save answers</button></div>
-  <div class="f"><input type="text" id="kbq" placeholder="Search answers" value="${esc(kbq)}"></div>
+  <div class="f"><input type="text" id="kbq" placeholder="Search answers and your notes" value="${esc(kbq)}"></div>
   <div id="kb">${D.kb.map((r,i) => `<details class="card kbc" data-i="${i}"${r.open?' open':''}><summary><b>${esc(r[1]||'New question')}</b><div>${esc(r[0])}</div></summary>
     <input type="text" data-k="0" value="${esc(r[0])}" placeholder="Topic, e.g. Air Cargo"><input type="text" data-k="1" value="${esc(r[1])}" placeholder="Question"><textarea data-k="2" rows="5" placeholder="Answer">${esc(r[2])}</textarea>
-    <div class="bar"><button class="btn o sm" data-kb="del">Remove</button></div></details>`).join('')}</div>`;
+    <textarea data-k="3" rows="3" placeholder="My note: only you see this" style="background:var(--warn);border-color:var(--warn-b)">${esc(r[3]||'')}</textarea>
+    <div class="bar"><button class="btn p sm" data-kb="copy">📋 Copy answer</button><button class="btn o sm" data-kb="del">Remove</button></div></details>`).join('')}</div>`;
 }
-function filterKb(){ const k = kbq.trim().toLowerCase(); $$('.kbc').forEach(c => c.hidden = !!k && !D.kb[c.dataset.i].slice(0,3).join(' ').toLowerCase().includes(k)); }
+function filterKb(){ const k = kbq.trim().toLowerCase(); $$('.kbc').forEach(c => c.hidden = !!k && !D.kb[c.dataset.i].slice(0,4).join(' ').toLowerCase().includes(k)); }
 function templates(){
   return `<p>Use {name} and {ticket} where you want them filled in.</p><div class="bar"><button class="btn o sm" data-tpl="new">+ New template</button><button class="btn p sm" data-tpl="save">Save templates</button></div>
   ${D.templates.map((r,i) => `<div class="card tpl" data-i="${i}"><input type="text" data-k="0" value="${esc(r[0])}" placeholder="Title"><textarea data-k="1" rows="7" placeholder="Reply text">${esc(r[1])}</textarea><div class="bar"><button class="btn o sm" data-tpl="del">Remove</button></div></div>`).join('')}`;
@@ -223,6 +226,8 @@ document.addEventListener('toggle', e => {
 }, true);
 document.addEventListener('input', e => {
   const el = e.target;
+  if (el.id === 'askIn') { asked.text = el.value; return; }
+  if (el.id === 'askOut') { asked.reply = el.value; return; }
   if (el.id === 'q') { q = el.value; return list(); }
   if (el.id === 'kbq') { kbq = el.value; return filterKb(); }
   const k = el.closest('.kbc'); if (k) { D.kb[k.dataset.i][el.dataset.k] = el.value; dirty.kb = 1; return; }
@@ -247,14 +252,20 @@ document.addEventListener('click', async e => {
     if (d.go === 'reload') return load();
     if (d.go === 'out') { try { await api({action:'adminSignOut'}); } catch(x){} TOKEN = ''; D = null; keep(); return login(); }
     if (d.go === 'ann') { D.notice = (await api({action:'adminNotice', text:$('#ann').value, closed:$('#hol').checked})).notice; return toast(b, 'Saved ✓'); }
-    if (d.kb === 'new') { kbq = ''; D.kb.unshift(Object.assign(['', '', ''], {open:true})); dirty.kb = 1; return draw(); }
+    if (d.go === 'ask') { b.disabled = true; b.textContent = 'Writing…';
+      try { const r = await api({action:'adminAsk', text:asked.text}); asked.reply = r.reply; asked.why = r.why; const y = scrollY; draw(); scrollTo(0,y); }
+      catch(x) { b.textContent = 'Suggest reply'; toast(b, x.message); }
+      b.disabled = false; return; }
+    if (d.go === 'askcopy') return copy(b, asked.reply);
+    if (d.kb === 'copy') return copy(b, D.kb[b.closest('.kbc').dataset.i][2]);
+    if (d.kb === 'new') { kbq = ''; D.kb.unshift(Object.assign(['', '', '', ''], {open:true})); dirty.kb = 1; return draw(); }
     if (d.kb === 'del') { if (await ask('Remove this answer? Tap Save answers after.', 'Remove')) { D.kb.splice(b.closest('.kbc').dataset.i, 1); dirty.kb = 1; draw(); } return; }
-    if (d.kb === 'save') { if (D.kb.some(r => !r[1].trim() || !r[2].trim())) return toast(b, 'Fill every question and answer'); await api({action:'adminKB', list:D.kb.map(r => r.slice(0,3))}); dirty.kb = 0; return toast(b, 'Saved ✓'); }
+    if (d.kb === 'save') { if (D.kb.some(r => !r[1].trim() || !r[2].trim())) return toast(b, 'Fill every question and answer'); await api({action:'adminKB', list:D.kb.map(r => r.slice(0,4))}); dirty.kb = 0; return toast(b, 'Saved ✓'); }
     if (d.tpl === 'new') { D.templates.unshift(['', '']); dirty.tpl = 1; return draw(); }
     if (d.tpl === 'del') { if (await ask('Remove this template? Tap Save templates after.', 'Remove')) { D.templates.splice(b.closest('.tpl').dataset.i, 1); dirty.tpl = 1; draw(); } return; }
     if (d.tpl === 'save') { if (D.templates.some(r => !String(r[0]).trim() || !String(r[1]).trim())) return toast(b, 'Fill every title and text'); await api({action:'adminTemplates', list:D.templates}); dirty.tpl = 0; return toast(b, 'Saved ✓'); }
     if (d.u) { const u = D.unanswered[d.i];
-      if (d.u === 'add') { kbq = ''; D.kb.unshift(Object.assign([u.topic || 'General', u.q, ''], {open:true})); dirty.kb = 1; }
+      if (d.u === 'add') { kbq = ''; D.kb.unshift(Object.assign([u.topic || 'General', u.q, '', ''], {open:true})); dirty.kb = 1; }
       await api({action:'adminUnanswered', q:u.q}); D.unanswered = D.unanswered.filter(x => x.q !== u.q); return draw(); }
   } catch(x) { toast(b, x.message); }
 });
