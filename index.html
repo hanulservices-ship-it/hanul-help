@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- VERSION: V1i. Talk With Us: AI chat first, ticket form fallback. Pairs with CSTalkCode_V1i.gs. Rename to index.html when uploading to GitHub Pages. -->
+<!-- VERSION: V1j. Talk With Us: AI chat first, ticket form fallback. Pairs with CSTalkCode_V1j.gs. Rename to index.html when uploading to GitHub Pages. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Talk With Us | Hanul Services</title>
@@ -187,7 +187,7 @@ function status(){
 }
 const teamChip = () => ['📝 Send a ticket to our team', () => openTicket()];
 const formChip = key => { const i = FORM_FOR[key]; return i === undefined ? null : [i === 7 ? 'Open the Tracker ›' : 'Open ' + FORMS[i][0].replace(/^\S+ /,'') + ' form ›', () => window.open(FORMS[i][1], '_blank', 'noopener')]; };
-function formsMenu(){ bubble('a', 'Which form do you need? 😊'); chips(FORMS.map(f => [f[0], () => window.open(f[1], '_blank', 'noopener')])); down(); }
+function formsMenu(){ bubble('a', 'Which form would you like to open? ^^'); chips(FORMS.map(f => [f[0], () => window.open(f[1], '_blank', 'noopener')])); down(); }
 const newId = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
 
 async function api(body){
@@ -261,7 +261,7 @@ function rating(q, a){
     const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = t; b.setAttribute('aria-label', good ? 'Yes' : 'No');
     b.onclick = () => {
       if (CFG.SUBMIT_URL) api({action:'rate', sid, good, q, a}).catch(() => {});
-      w.textContent = good ? 'Thank you! 🩵' : 'Sorry about that 🙇🏻 ';
+      w.textContent = good ? 'Thank you for your feedback~' : 'I\'m sorry about that 🙇🏻 ';
       if (!good && ++downs === 2) { bubble('a', 'Sorry I could not help. Please send a ticket so our team can check it 🙇🏻'); chips([teamChip()]); down(); return; }
       if (!good) { const t2 = document.createElement('button'); t2.type = 'button'; t2.className = 'chip'; t2.textContent = '📝 Send a ticket'; t2.onclick = () => openTicket(); w.appendChild(t2); }
     };
@@ -286,18 +286,18 @@ function miniForm(fields, button, run){
   $('#log').appendChild(f); down(); f.querySelector('input').focus();
 }
 function trackForm(){
-  say('model', 'Please type your full order number 😊');
+  say('model', 'Please type your full order number so I can check it for you~');
   miniForm([['order','Order number','text']], 'Track', async v => {
     const r = await api({action:'track', sid, order:v.order});
     if (!r.results.length) return 'No shipment matches that order number. Please check the number, visit https://track.hanulservices.com or send us a ticket 🙏🏻';
-    return r.results.map(x => 'Status: ' + (x.status || 'No status yet') + (x.edd ? '\nExpected delivery: ' + x.edd : '') + (x.updated ? '\nLast updated: ' + x.updated : '')).join('\n\n') + ' 😊';
+    return r.results.map(x => 'Status: ' + (x.status || 'No status yet') + (x.edd ? '\nExpected delivery: ' + x.edd : '') + (x.updated ? '\nLast updated: ' + x.updated : '')).join('\n\n') + '\n\nThis is the latest update we have ^^';
   });
 }
 function statusForm(){
-  say('model', 'Please type your ticket number and the email you used 😊');
+  say('model', 'Please type your ticket number and the email you used, so I can check it~');
   miniForm([['ticket','CS-000000-XXXXXX','text'], ['email','Email','email']], 'Check', async v => {
     const r = await api({action:'status', sid, ticket:v.ticket, email:v.email});
-    return r.found ? 'Ticket ' + v.ticket.toUpperCase() + ' status: ' + r.status + ' 😊' : 'No ticket matches that number and email. Please check both 🙏🏻';
+    return r.found ? 'Your ticket ' + v.ticket.toUpperCase() + ' is currently marked ' + r.status + ' ^^' : 'No ticket matches that number and email. Please check both 🙏🏻';
   });
 }
 
@@ -310,7 +310,7 @@ async function ask(text){
   let res;
   try {
     res = CFG.SUBMIT_URL ? await api({action:'chat', sid, message:text, history})
-      : {reply:'Demo mode: the AI is not connected yet. You can still try the ticket form 😊', handoff:true, topic:'other', summary:text, suggestions:[]};
+      : {reply:'Demo mode: the AI is not connected yet. You can still try the ticket form~', handoff:true, topic:'other', summary:text, suggestions:[]};
   } catch(e) {
     res = {reply:"Sorry, I can't answer right now. Please send a ticket and our team will reply by email 🙇🏻", handoff:true, topic:'other', summary:text, suggestions:[]};
   }
@@ -462,7 +462,7 @@ $('#tForm').onsubmit = async e => {
     const r = CFG.SUBMIT_URL ? await api(d) : {ref:'DEMO-0000 (nothing was sent)'};
     local.set('hs_sent', [...sent().filter(x => x.day === today()), {topic:d.topic, ref:r.ref, day:today()}]);
     $('#progB').style.width = '100%'; await new Promise(z => setTimeout(z, 400));
-    const st = state(); $('#doneWhen').textContent = st.open ? 'We usually reply within about 15 minutes during working hours 😊' : "We're away right now. We'll reply " + st.when + ', or sooner if our staff is online 🙏🏻';
+    const st = state(); $('#doneWhen').textContent = st.open ? 'We usually reply within about 15 minutes during working hours ^^' : "We're away right now, so we'll reply " + st.when + ', or earlier if our staff is online~';
     $('#ref').textContent = 'Ticket No. ' + r.ref; clearForm(); view('vDone'); window.scrollTo(0,0);
   } catch(err) {
     $('#formErr').textContent = "We couldn't send your ticket (" + err.message + "). Please try again.";
