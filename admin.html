@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- VERSION: V1l. Help desk admin. Pairs with CSTalkCode_V1l.gs. Rename to admin.html when uploading. -->
+<!-- VERSION: V1m. Help desk admin. Pairs with CSTalkCode_V1m.gs. Rename to admin.html when uploading. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -105,9 +105,9 @@ async function api(body){
 function ask(message, yes){
   return new Promise(done => {
     const d = document.createElement('div'); d.className = 'ov';
-    d.innerHTML = `<div class="modal"><b></b><button class="btn p y" type="button"></button><button class="btn o n" type="button">Not now</button></div>`;
-    d.querySelector('b').textContent = message; d.querySelector('.y').textContent = yes; document.body.appendChild(d);
-    d.querySelector('.y').onclick = () => { d.remove(); done(true); }; d.querySelector('.n').onclick = () => { d.remove(); done(false); };
+    d.innerHTML = `<div class="modal"><b></b><button class="btn p y" type="button"></button><button class="btn o n" type="button">Cancel</button></div>`;
+    d.querySelector('b').textContent = message; d.querySelector('.y').textContent = yes; if (yes === 'OK') d.querySelector('.n').remove(); document.body.appendChild(d);
+    d.querySelector('.y').onclick = () => { d.remove(); done(true); }; if (yes !== 'OK') d.querySelector('.n').onclick = () => { d.remove(); done(false); };
   });
 }
 const toast = (b, m) => { const old = b.dataset.old || (b.dataset.old = b.textContent); b.textContent = m; setTimeout(() => b.textContent = old, 1600); };
@@ -115,7 +115,7 @@ const copy = (b, text) => navigator.clipboard.writeText(text).then(() => toast(b
 
 function login(){
   $('#newBar').hidden = true;
-  $('#app').innerHTML = `<section class="sec"><h2>Sign in to admin</h2><p>We email you a 6-digit code. This phone stays signed in for 7 days.</p>
+  $('#app').innerHTML = `<section class="sec"><h2>Sign in to admin</h2><p>Tap the button and a 6-digit code will be emailed to the Hanul admin address. The code works for 10 minutes, and this device stays signed in for 7 days.</p>
     <button class="btn p full" id="send">Email me a login code</button>
     <div class="f" style="margin-top:14px"><label class="l" for="code">Login code</label><input type="text" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
     <button class="btn o full" id="in">Open admin ›</button><div class="err" id="le"></div></section>`;
@@ -130,7 +130,7 @@ async function load(){
   try { D = await api({action:'adminList'}); dirty = {}; draw(); }
   catch(e){ if (TOKEN) { $('#app').innerHTML = '<section class="sec"><div class="err">' + esc(e.message) + '</div><button class="btn p" data-go="reload">Try again</button></section>'; } }
 }
-const urgent = t => t.status !== 'DONE' && (t.topic === 'Damaged/Missing Item' || /scam|wrong (account|bank|number)|missing|damaged/i.test(t.message));
+const urgent = t => t.status !== 'DONE' && (t.topic === 'Damaged/Missing Item' || /scam|wrong (account|bank|number)|missing|damaged|lost/i.test(t.message));
 const ago = ms => { const m = Math.max(0, Math.floor((Date.now() - ms) / 60000)); return m < 60 ? m + 'm' : m < 1440 ? Math.floor(m/60) + 'h' : Math.floor(m/1440) + 'd'; };
 const day = ms => new Date(ms + 8*3600e3).toISOString().slice(0,10);
 function nav(){ return `<nav class="nav">${[['tickets','🎫 Tickets'],['answers','💡 Answers'],['templates','✉️ Replies'],['more','⚙️ More']].map(([v,t]) => `<button type="button" data-page="${v}" class="${page===v?'on':''}">${t}</button>`).join('')}</nav>`; }
@@ -159,8 +159,9 @@ function draw(){
 function tickets(){
   const T = D.tickets, week = Date.now() - 7*86400000;
   const counts = T.reduce((o,t) => (o[t.topic] = (o[t.topic]||0) + 1, o), {}), top = Object.entries(counts).sort((a,b) => b[1]-a[1])[0];
-  return `<div class="stats"><div><b>${T.filter(t => day(t.ts) === day(Date.now())).length}</b>new today</div><div><b>${T.filter(t => t.status !== 'DONE').length}</b>unfinished</div><div><b>${T.filter(t => t.done > week).length}</b>done in 7 days</div>${top ? `<div class="wide">Top topic: ${esc(top[0])} (${top[1]})</div>` : ''}</div>
+  return `<div class="stats"><div><b>${T.filter(t => day(t.ts) === day(Date.now())).length}</b>received today</div><div><b>${T.filter(t => t.status !== 'DONE').length}</b>not yet done</div><div><b>${T.filter(t => t.done > week).length}</b>finished in 7 days</div>${top ? `<div class="wide">Most common topic: ${esc(top[0])} (${top[1]})</div>` : ''}</div>
   <div class="bar"><button class="btn ${tab==='URGENT'?'p':'o'} sm" data-tab="URGENT">⚠️ Urgent (${T.filter(urgent).length})</button>${STATUSES.map(s => `<button class="btn ${tab===s?'p':'o'} sm" data-tab="${s}">${TAB_NAMES[s]} (${T.filter(t => t.status===s).length})</button>`).join('')}</div>
+  ${tab==='URGENT'?'<p>Urgent lists unfinished tickets about damaged, missing or lost items, scams, or a wrong account or number.</p>':''}
   <div class="f"><select id="topic" aria-label="Topic filter"><option value="">All topics</option>${[...new Set(T.map(t => t.topic))].map(x => `<option${x===topic?' selected':''}>${esc(x)}</option>`).join('')}</select></div>
   <div class="f"><input type="text" id="q" placeholder="Search name, email or ticket no." value="${esc(q)}"></div><div id="list"></div>`;
 }
@@ -168,7 +169,7 @@ function list(){
   const k = q.trim().toLowerCase();
   const rows = D.tickets.filter(t => (k ? [t.no,t.name,t.email,t.ref].join(' ').toLowerCase().includes(k) : tab === 'URGENT' ? urgent(t) : t.status === tab) && (!topic || t.topic === topic))
     .sort((a,b) => urgent(b) - urgent(a) || (a.status === 'DONE' ? b.ts - a.ts : a.ts - b.ts));
-  $('#list').innerHTML = rows.map(card).join('') || '<section class="sec">Nothing here. 🎉</section>';
+  $('#list').innerHTML = rows.map(card).join('') || '<section class="sec">No tickets match this status, topic or search. 🎉</section>';
   dress();
 }
 function draftFor(t){
@@ -179,7 +180,7 @@ const fill = (text, t) => String(text).replaceAll('{name}', t.name).replaceAll('
 function card(t){
   const sug = SUGGEST[t.topic] || 'General reply';
   return `<details class="card${urgent(t)?' urgent':''}" data-no="${esc(t.no)}"${open.has(t.no)?' open':''}>
-    <summary><div class="hd"><b>${esc(t.name)}</b><span class="tag">${urgent(t)?'⚠️ ':''}${t.status==='DONE'?'Done':'Waiting '+ago(t.ts)}</span></div><div>${esc(t.topic)} · ${esc(t.no)}</div></summary>
+    <summary><div class="hd"><b>${esc(t.name)}</b><span class="tag">${urgent(t)?'⚠️ ':''}${t.status==='DONE'?'Done':'Received '+ago(t.ts)+' ago'}</span></div><div>${esc(t.topic)} · ${esc(t.no)}</div></summary>
     <div>${esc(t.date)}${t.ref?' · Ref: '+esc(t.ref):''}</div><div>${esc(t.email)}</div><div class="pre">${esc(t.message)}</div>
     <div>${String(t.files||'').split('\n').filter(u => /^https:\/\//.test(u)).map((u,n) => `<a href="${esc(u)}" target="_blank" rel="noopener">File ${n+1}</a>`).join(' · ')}</div>
     ${t.chat?`<details><summary>Chat before ticket</summary><div class="pre">${esc(t.chat)}</div></details>`:''}
@@ -187,11 +188,11 @@ function card(t){
     <select class="tp" aria-label="Reply template">${D.templates.map((x,n) => `<option value="${n}"${x[0]===sug?' selected':''}>${esc(x[0])}</option>`).join('')}</select>
     <textarea class="body" rows="8" aria-label="Reply">${esc(draftFor(t))}</textarea>
     <div class="bar"><button class="btn o sm" data-a="ai">✨ Draft with AI</button><button class="btn p sm" data-a="design">💌 Copy designed email</button></div>
-    <div class="bar"><button class="btn o sm" data-a="mail">Open in email (plain)</button><button class="btn o sm" data-a="all">Copy all</button><button class="btn o sm" data-a="keep">➕ Save as answer</button></div>
-    <div class="bar"><button class="btn o sm" data-a="email">Copy email</button><button class="btn o sm" data-a="subj">Copy subject</button><button class="btn o sm" data-a="copy">Copy reply</button></div>
-    <select class="st" aria-label="Status">${STATUSES.map(s => `<option${s===t.status?' selected':''}>${s}</option>`).join('')}</select>
-    <textarea class="nt" rows="2" placeholder="Your private notes">${esc(noteText[t.no] ?? t.notes)}</textarea>
-    <div class="bar"><button class="btn o sm" data-a="note">Save note</button><button class="btn o sm" data-a="del">🗑️ Delete</button></div></details>`;
+    <div class="bar"><button class="btn o sm" data-a="mail">Open in email (plain)</button><button class="btn o sm" data-a="all">Copy address, subject and reply</button><button class="btn o sm" data-a="keep">➕ Add to help page answers</button></div>
+    <div class="bar"><button class="btn o sm" data-a="email">Copy client's email</button><button class="btn o sm" data-a="subj">Copy subject</button><button class="btn o sm" data-a="copy">Copy reply</button></div>
+    <div>Ticket status (the client sees this when checking their ticket)</div><select class="st" aria-label="Status">${STATUSES.map(s => `<option${s===t.status?' selected':''}>${s}</option>`).join('')}</select>
+    <textarea class="nt" rows="2" placeholder="Private notes, never shown to the client">${esc(noteText[t.no] ?? t.notes)}</textarea>
+    <div class="bar"><button class="btn o sm" data-a="note">Save private note</button><button class="btn o sm" data-a="del">🗑️ Delete ticket</button></div></details>`;
 }
 function earlier(t){
   const list = D.tickets.filter(x => x !== t && x.email.toLowerCase() === t.email.toLowerCase()).slice(0, 10);
@@ -223,7 +224,7 @@ function pickOne(message, choices){
   return new Promise(done => {
     const d = document.createElement('div'); d.className = 'ov'; d.innerHTML = '<div class="modal"><b></b></div>';
     const m = d.firstChild; m.firstChild.textContent = message;
-    [...choices, ['', 'Not now']].forEach(([value, text], i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + (i ? 'o' : 'p'); b.textContent = text; b.onclick = () => { d.remove(); done(value); }; m.appendChild(b); });
+    [...choices, ['', 'Keep the current status']].forEach(([value, text], i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + (i ? 'o' : 'p'); b.textContent = text; b.onclick = () => { d.remove(); done(value); }; m.appendChild(b); });
     document.body.appendChild(d);
   });
 }
@@ -233,13 +234,16 @@ async function ticketAction(b){
   const body = c.querySelector('.body').value, subject = 'Re: your question [' + t.no + '] | Hanul Services';
   const after = async () => {
     if (t.status === 'DONE') return;
-    const next = await pickOne('Update this ticket?', [['DONE', 'Mark as done'], ...(t.status === 'WAITING FOR CLIENT' ? [] : [['WAITING FOR CLIENT', 'Waiting for client']])]);
+    const next = await pickOne('If you already sent the reply, choose the new status for ' + t.no + '.', [['DONE', 'Mark as done'], ...(t.status === 'WAITING FOR CLIENT' ? [] : [['WAITING FOR CLIENT', 'Waiting for client']])]);
     if (next) await setStatus(t, next);
   };
   try {
     if (a === 'email') return copy(b, t.email);
     if (a === 'subj') return copy(b, subject);
     if (a === 'copy') { await copy(b, body); return after(); }
+    if (['design','mail','all','copy'].includes(a) && /\[[^\]\n]*\]/.test(body)) {
+      if (!await ask('The reply still has a [bracketed part] to fill in. Use it as it is?', 'Use it anyway')) return;
+    }
     if (a === 'design') {
       try { await copyRich(designed(t, bare(body))); } catch(x) { return toast(b, 'This browser cannot copy the design'); }
       if (await ask('Designed email copied. Open your email app, then paste it into the message?', 'Open email')) location.href = 'mailto:' + encodeURIComponent(t.email).replace('%40','@') + '?subject=' + encodeURIComponent(subject);
@@ -256,17 +260,17 @@ async function ticketAction(b){
     if (a === 'note') { const v = c.querySelector('.nt').value; await api({action:'adminSet', no:t.no, notes:v}); t.notes = v; return toast(b, 'Saved ✓'); }
     if (a === 'ai') { b.disabled = true; b.textContent = 'Writing…';
       const r = await api({action:'adminDraft', no:t.no}); drafts[t.no] = fill(r.text, t); c.querySelector('.body').value = drafts[t.no]; b.disabled = false; b.textContent = '✨ Draft with AI'; return; }
-    if (a === 'del') { if (!await ask('Delete ticket ' + t.no + ' and its files? This cannot be undone here.', 'Delete')) return;
+    if (a === 'del') { if (!await ask('Delete ticket ' + t.no + ' and its uploaded files? You cannot undo this from the admin page.', 'Delete')) return;
       await api({action:'adminDelete', no:t.no}); D.tickets = D.tickets.filter(x => x !== t); open.delete(t.no); return draw(); }
   } catch(x) { b.disabled = false; toast(b, x.message); }
 }
 
 /* ---------- answers ---------- */
 function answers(){
-  return `<div class="card"><b>✨ Ask AI for a reply</b><textarea id="askIn" rows="3" maxlength="2000" placeholder="Paste the client's message here">${esc(asked.text)}</textarea><div class="bar"><button class="btn p sm" data-go="ask">Suggest reply</button></div>
+  return `<div class="card"><b>✨ Ask AI for a reply</b><div>The AI writes a draft from your saved answers and notes. Nothing is sent to the client.</div><textarea id="askIn" rows="3" maxlength="2000" placeholder="Paste the client's message here">${esc(asked.text)}</textarea><div class="bar"><button class="btn p sm" data-go="ask">Suggest reply</button></div>
   ${asked.reply ? `<textarea id="askOut" rows="7" aria-label="Suggested reply">${esc(asked.reply)}</textarea><div class="bar"><button class="btn o sm" data-go="askcopy">📋 Copy reply</button></div><div class="pre"><b>For you only</b>\n${esc(asked.why)}</div>` : ''}</div>
-  <h3>Questions the AI passed to you</h3>${D.unanswered.map((u,i) => `<div class="card"><div>${esc(u.q)}</div><div class="bar"><button class="btn p sm" data-u="add" data-i="${i}">Add answer</button><button class="btn o sm" data-u="drop" data-i="${i}">Dismiss</button></div></div>`).join('') || '<div class="card">None. 🎉</div>'}
-  <details class="card"><summary>👎 Answers marked not helpful (${D.bad.length})</summary>${D.bad.map(x => `<div class="pre"><b>${esc(x.q)}</b>\n${esc(x.a)}</div>`).join('') || '<div>None.</div>'}</details>
+  <h3>Questions the AI could not answer</h3><p>Tap Add answer to teach it, then tap Save answers.</p>${D.unanswered.map((u,i) => `<div class="card"><div>${esc(u.q)}</div><div class="bar"><button class="btn p sm" data-u="add" data-i="${i}">Add answer</button><button class="btn o sm" data-u="drop" data-i="${i}">Dismiss</button></div></div>`).join('') || '<div class="card">There are no unanswered questions right now. 🎉</div>'}
+  <details class="card"><summary>👎 Answers that clients marked as not helpful (${D.bad.length})</summary>${D.bad.map(x => `<div class="pre"><b>${esc(x.q)}</b>\n${esc(x.a)}</div>`).join('') || '<div>No client has marked an answer as not helpful.</div>'}</details>
   <h3>Help page answers (${D.kb.length})</h3><div class="bar"><button class="btn o sm" data-kb="new">+ New answer</button><button class="btn p sm" data-kb="save">Save answers</button></div>
   <div class="f"><select id="kbt" aria-label="Answer topic"><option value="">All topics</option>${[...new Set(D.kb.map(r => r[0]).filter(Boolean))].sort().map(x => `<option${x===kbt?' selected':''}>${esc(x)}</option>`).join('')}</select></div>
   <div class="f"><input type="text" id="kbq" placeholder="Search answers and your notes" value="${esc(kbq)}"></div>
@@ -277,13 +281,13 @@ function answers(){
 }
 function filterKb(){ const k = kbq.trim().toLowerCase(); $$('.kbc').forEach(c => c.hidden = (!!kbt && D.kb[c.dataset.i][0] !== kbt) || (!!k && !D.kb[c.dataset.i].slice(0,4).join(' ').toLowerCase().includes(k))); }
 function templates(){
-  return `<p>Use {name} and {ticket} where you want them filled in.</p><div class="bar"><button class="btn o sm" data-tpl="new">+ New template</button><button class="btn p sm" data-tpl="save">Save templates</button></div>
+  return `<p>These are the ready-made replies you can pick inside a ticket. Type {name} for the client's name and {ticket} for the ticket number, and use [brackets] for parts you fill in each time.</p><div class="bar"><button class="btn o sm" data-tpl="new">+ New template</button><button class="btn p sm" data-tpl="save">Save templates</button></div>
   ${D.templates.map((r,i) => `<div class="card tpl" data-i="${i}"><input type="text" data-k="0" value="${esc(r[0])}" placeholder="Title"><textarea data-k="1" rows="7" placeholder="Reply text">${esc(r[1])}</textarea><div class="bar"><button class="btn o sm" data-tpl="del">Remove</button></div></div>`).join('')}`;
 }
 function more(){
   const N = D.notice;
-  return `<div class="card"><b>📢 Announcement and holiday</b><div class="f" style="margin-top:8px"><label class="l" for="ann">Announcement on the help page (leave empty for none)</label><input type="text" id="ann" maxlength="140" placeholder="e.g. No Korea flights this Friday" value="${esc(N.text)}"></div>
-    <label class="chk"><input type="checkbox" id="hol"${N.closed?' checked':''}><span>Closed today (holiday). Turns off by itself tomorrow.</span></label><button class="btn p sm" data-go="ann" style="margin-top:10px">Save</button></div>
+  return `<div class="card"><b>📢 Announcement and holiday</b><div class="f" style="margin-top:8px"><label class="l" for="ann">Announcement shown to clients on the help page (leave it empty to remove it)</label><input type="text" id="ann" maxlength="140" placeholder="e.g. No Korea flights this Friday" value="${esc(N.text)}"></div>
+    <label class="chk"><input type="checkbox" id="hol"${N.closed?' checked':''}><span>We are closed today for a holiday. The help page and the AI will tell clients, and this turns off by itself tomorrow.</span></label><button class="btn p sm" data-go="ann" style="margin-top:10px">Save announcement</button></div>
     <div class="card"><b>Shortcuts</b><div class="bar">${LINKS.map(l => `<a class="btn o sm" href="${l[1]}" target="_blank" rel="noopener">${l[0]}</a>`).join('')}</div></div>
     <div class="card"><b>Add to your home screen</b><div>Open this page in Chrome, tap ⋮, then "Add to Home screen".</div></div>
     <div class="bar"><button class="btn o sm" data-go="reload">↻ Refresh data</button><button class="btn o sm" data-go="out">Sign out</button><button class="btn o sm" data-go="outall">Sign out all devices</button></div>`;
@@ -331,10 +335,10 @@ document.addEventListener('click', async e => {
     if (d.kb === 'copy') return copy(b, D.kb[b.closest('.kbc').dataset.i][2]);
     if (d.kb === 'new') { kbq = ''; D.kb.unshift(Object.assign(['', '', '', ''], {open:true})); dirty.kb = 1; return draw(); }
     if (d.kb === 'del') { if (await ask('Remove this answer? Tap Save answers after.', 'Remove')) { D.kb.splice(b.closest('.kbc').dataset.i, 1); dirty.kb = 1; draw(); } return; }
-    if (d.kb === 'save') { if (D.kb.some(r => !r[1].trim() || !r[2].trim())) return toast(b, 'Fill every question and answer'); await api({action:'adminKB', list:D.kb.map(r => r.slice(0,4))}); dirty.kb = 0; return toast(b, 'Saved ✓'); }
+    if (d.kb === 'save') { if (D.kb.some(r => !r[1].trim() || !r[2].trim())) return toast(b, 'Every answer needs a question and a reply'); await api({action:'adminKB', list:D.kb.map(r => r.slice(0,4))}); dirty.kb = 0; return toast(b, 'Saved ✓'); }
     if (d.tpl === 'new') { D.templates.unshift(['', '']); dirty.tpl = 1; return draw(); }
     if (d.tpl === 'del') { if (await ask('Remove this template? Tap Save templates after.', 'Remove')) { D.templates.splice(b.closest('.tpl').dataset.i, 1); dirty.tpl = 1; draw(); } return; }
-    if (d.tpl === 'save') { if (D.templates.some(r => !String(r[0]).trim() || !String(r[1]).trim())) return toast(b, 'Fill every title and text'); await api({action:'adminTemplates', list:D.templates}); dirty.tpl = 0; return toast(b, 'Saved ✓'); }
+    if (d.tpl === 'save') { if (D.templates.some(r => !String(r[0]).trim() || !String(r[1]).trim())) return toast(b, 'Every template needs a title and a reply text'); await api({action:'adminTemplates', list:D.templates}); dirty.tpl = 0; return toast(b, 'Saved ✓'); }
     if (d.u) { const u = D.unanswered[d.i];
       if (d.u === 'add') { kbq = ''; D.kb.unshift(Object.assign([u.topic || 'General', u.q, '', ''], {open:true})); dirty.kb = 1; }
       await api({action:'adminUnanswered', q:u.q}); D.unanswered = D.unanswered.filter(x => x.q !== u.q); return draw(); }
