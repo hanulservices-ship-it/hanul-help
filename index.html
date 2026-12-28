@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- VERSION: V1l. Talk With Us: AI chat first, ticket form fallback. Pairs with CSTalkCode_V1l.gs. Rename to index.html when uploading to GitHub Pages. -->
+<!-- VERSION: V1m. Talk With Us: AI chat first, ticket form fallback. Pairs with CSTalkCode_V1m.gs. Rename to index.html when uploading to GitHub Pages. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Talk With Us | Hanul Services</title>
@@ -131,7 +131,7 @@ textarea#tMsg{min-height:130px;resize:vertical}
   <section class="sec done" id="vDone" hidden>
     <h2>Your message has been received! 🩵</h2>
     <div class="ref" id="ref"></div>
-    <p>We emailed you a confirmation (check spam too). Our reply will come by email. Keep your ticket number.</p>
+    <p>We sent a confirmation to your email, so please check your spam folder too. Our reply will go to the same email address, and please keep your ticket number for follow-ups.</p>
     <p id="doneWhen"></p>
     <div class="row"><button class="btn o" id="again" type="button">Back to chat</button><a class="btn p" href="https://www.hanulservices.com">Go to website ›</a></div>
   </section>
@@ -161,8 +161,8 @@ let chat = store.get('hs_chat') || [], busy = false, files = [], sug = {topic:''
 const NEED_REF = ['batch','payment','damage','address','order'];
 const FORMS = [['💸 Money Transfer','https://transfer.hanulservices.com'],['💳 Pay Hanul','https://pay.hanulservices.com'],['💿 Direct Order','https://order.hanulservices.com'],['🛒 Purchasing','https://buy.hanulservices.com'],['✈️ Air Cargo','https://aircargo.hanulservices.com'],['🚢 Sea Cargo','https://seacargo.hanulservices.com'],['🎫 Ticketing','https://ticketassist.hanulservices.com'],['📦 Tracker','https://track.hanulservices.com']];
 const FORM_FOR = {'Money Transfer':0,transfer:0,'Paying Hanul':1,payment:1,'Direct Order':2,order:2,'Purchasing':3,buy:3,'Air Cargo':4,air:4,'Sea Cargo':5,sea:5,'Ticketing':6,ticket:6,batch:7};
-const TIPS = {batch:'Tell us the batch date or order number and what you ordered.', payment:'Attach your proof of payment.', air:'Add your tracking numbers and parcel weight if you have them.', sea:'Add the box size and your area.',
-  transfer:'Add the amount, the receiver bank and your proof of payment.', order:'Add your order number and the item name.', buy:'Paste the product link.', ticket:'Add your ticketing reference number.', warehouse:'Tell us which service you are using.',
+const TIPS = {batch:'Tell us the batch date or order number and what you ordered.', payment:'Attach a screenshot of your proof of payment that shows the amount, date and reference.', air:'Add your tracking numbers and parcel weight if you have them.', sea:'Add the box size and your area.',
+  transfer:'Add the amount, the receiver bank and your proof of payment.', order:'Add your order number and the item name.', buy:'Paste the product link.', ticket:'Add your ticketing reference number.', warehouse:'Tell us which service you are using, such as Air Cargo, Sea Cargo or Direct Order.',
   damage:'Attach clear photos of the item and packaging. If you have an unboxing video, paste its Google Drive link.', address:'Changes after dispatch may cost extra. Changes after export void parcel insurance.'};
 let notice = {text:'', closed:false}, liveStatus = '', downs = 0;
 
@@ -205,7 +205,7 @@ async function api(body){
 function linkify(el, text){
   String(text).replace(/\*\*/g,'').split(/(https:\/\/[^\s<>()]+[^\s<>().,!?;:])/g).forEach((part, i) => {
     let ok = false;
-    if (i % 2) { try { const h = new URL(part).hostname; ok = h === 'hanulservices.com' || h.endsWith('.hanulservices.com'); } catch(e){} }
+    if (i % 2) { try { const h = new URL(part).hostname; ok = h === 'hanulservices.com' || h.endsWith('.hanulservices.com') || h === 'thecheat.co.kr' || h === 'www.police.go.kr'; } catch(e){} }
     if (ok) { const a = document.createElement('a'); a.href = part; a.target = '_blank'; a.rel = 'noopener'; a.textContent = part.replace('https://',''); el.appendChild(a); }
     else el.appendChild(document.createTextNode(part));
   });
@@ -283,7 +283,7 @@ function rating(q, a){
     b.onclick = () => {
       if (CFG.SUBMIT_URL) api({action:'rate', sid, good, q, a}).catch(() => {});
       w.textContent = good ? 'Thank you for your feedback~' : 'I\'m sorry about that 🙇🏻 ';
-      if (!good && ++downs === 2) { bubble('a', 'Sorry I could not help. Please send a ticket so our team can check it 🙇🏻'); chips([teamChip()]); down(); return; }
+      if (!good && ++downs === 2) { bubble('a', 'I\'m sorry my answers didn\'t help. Please send a ticket with your question, and our team will reply to you by email 🙇🏻'); chips([teamChip()]); down(); return; }
       if (!good) { const t2 = document.createElement('button'); t2.type = 'button'; t2.className = 'chip'; t2.textContent = '📝 Send a ticket'; t2.onclick = () => openTicket(); w.appendChild(t2); }
     };
     w.appendChild(b);
@@ -310,7 +310,7 @@ function trackForm(){
   say('model', 'Please type your full order number so I can check it for you~');
   miniForm([['order','Order number','text']], 'Track', async v => {
     const r = await api({action:'track', sid, order:v.order});
-    if (!r.results.length) return 'No shipment matches that order number. Please check the number, visit https://track.hanulservices.com or send us a ticket 🙏🏻';
+    if (!r.results.length) return 'No shipment matches that order number. Please check that you typed the full number, or send us a ticket with your name and reference number so we can look for it 🙏🏻';
     return r.results.map(x => 'Status: ' + (x.status || 'No status yet') + (x.edd ? '\nExpected delivery: ' + x.edd : '') + (x.updated ? '\nLast updated: ' + x.updated : '')).join('\n\n') + '\n\nThis is the latest update we have ^^';
   });
 }
@@ -319,7 +319,7 @@ function statusForm(){
   miniForm([['ticket','CS-000000-XXXXXX','text'], ['email','Email','email']], 'Check', async v => {
     const r = await api({action:'status', sid, ticket:v.ticket, email:v.email});
     const say2 = {'NEW':"has been received and is waiting for our team 😊", 'IN PROGRESS':"is being worked on by our team ^^", 'WAITING FOR CLIENT':"is waiting for your reply, so please check your email and spam folder 🙏🏻", 'DONE':"is completed. You can reply to our email if you need anything else ^^"};
-    return r.found ? 'Your ticket ' + v.ticket.toUpperCase() + ' ' + (say2[r.status] || 'is marked ' + r.status + ' 😊') : 'No ticket matches that number and email. Please check both 🙏🏻';
+    return r.found ? 'Your ticket ' + v.ticket.toUpperCase() + ' ' + (say2[r.status] || 'is marked ' + r.status + ' 😊') : 'No ticket matches that number and email. Please copy the ticket number from your confirmation email and use the same email address you entered 🙏🏻';
   });
 }
 
@@ -469,7 +469,7 @@ $('#tForm').onsubmit = async e => {
     addr: d.topic === 'address' && $('#tAddr').value.trim().length < 8 ? 'Please enter the complete new address.' : '',
     files: d.topic === 'damage' && !files.some(f => !f.pdf) ? 'Please add at least one photo.' : '',
     ref: NEED_REF.includes(d.topic) && !d.refNo && !d.noRef ? 'Please enter it, or tick "I don\'t have one".' : '',
-    msg: d.message.length >= 5 ? '' : 'Please tell us your question.',
+    msg: d.message.length >= 5 ? '' : 'Please type your question in a few words or more.',
     agree: $('#tAgree').checked ? '' : 'Please tick this to continue.'
   };
   Object.entries(errs).forEach(([k,v]) => setErr(k,v));
