@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- VERSION: V1h. Help desk admin. Pairs with CSTalkCode_V1h.gs. Rename to admin.html when uploading. -->
+<!-- VERSION: V1l. Help desk admin. Pairs with CSTalkCode_V1l.gs. Rename to admin.html when uploading. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -75,6 +75,8 @@ textarea#tMsg{min-height:130px;resize:vertical}
 #newBar{position:fixed;left:12px;right:12px;bottom:12px;z-index:30}
 .ov{position:fixed;inset:0;background:rgba(28,28,28,.45);display:grid;place-items:center;z-index:60;padding:16px}.modal{background:#fff;border-radius:16px;padding:22px;width:min(100%,360px);text-align:center;display:grid;gap:10px}
 h3{margin:18px 0 8px;font-size:16px}a.btn{display:inline-block}
+.dd{position:relative;margin-top:8px}.f .dd{margin-top:0}.dd>button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;font:inherit;font-size:16px;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--text);text-align:left;cursor:pointer}.dd>button::after{content:"⌄";color:var(--blue);font-weight:700;line-height:.6}
+.dd .list{position:absolute;left:0;right:0;z-index:25;margin-top:4px;max-height:260px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.14)}.dd .list button{display:block;width:100%;text-align:left;font:inherit;font-size:14.5px;padding:10px 14px;border:0;background:#fff;color:var(--text);cursor:pointer}.dd .list button:hover,.dd .list button.on{background:var(--pale)}
 </style>
 </head>
 <body>
@@ -90,7 +92,7 @@ const TAB_NAMES = {'NEW':'New','IN PROGRESS':'In progress','WAITING FOR CLIENT':
 const SUGGEST = {'Damaged/Missing Item':'Need photos (damaged or missing)', 'Payment & Billing':'Payment not yet found', 'Track My Batch':'Tracking update', 'Warehouse Addresses':'Warehouse address'};
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let TOKEN = '', D = null, page = 'tickets', tab = 'NEW', topic = '', q = '', kbq = '', dirty = {}, asked = {text:'', reply:'', why:''};
+let TOKEN = '', D = null, page = 'tickets', tab = 'NEW', topic = '', q = '', kbq = '', kbt = '', dirty = {}, asked = {text:'', reply:'', why:''};
 const open = new Set(), drafts = {}, noteText = {};
 try { TOKEN = localStorage.getItem('hanul_help_admin') || ''; } catch(e){}
 const keep = () => { try { TOKEN ? localStorage.setItem('hanul_help_admin', TOKEN) : localStorage.removeItem('hanul_help_admin'); } catch(e){} };
@@ -132,11 +134,25 @@ const urgent = t => t.status !== 'DONE' && (t.topic === 'Damaged/Missing Item' |
 const ago = ms => { const m = Math.max(0, Math.floor((Date.now() - ms) / 60000)); return m < 60 ? m + 'm' : m < 1440 ? Math.floor(m/60) + 'h' : Math.floor(m/1440) + 'd'; };
 const day = ms => new Date(ms + 8*3600e3).toISOString().slice(0,10);
 function nav(){ return `<nav class="nav">${[['tickets','🎫 Tickets'],['answers','💡 Answers'],['templates','✉️ Replies'],['more','⚙️ More']].map(([v,t]) => `<button type="button" data-page="${v}" class="${page===v?'on':''}">${t}</button>`).join('')}</nav>`; }
+/* same rounded dropdown as the other Hanul forms: the hidden <select> keeps the value */
+function dress(){
+  $$('select:not([data-dd])').forEach(s => {
+    s.dataset.dd = 1; s.hidden = true;
+    const w = document.createElement('div'); w.className = 'dd';
+    w.innerHTML = '<button type="button" aria-haspopup="listbox"><span></span></button><div class="list" role="listbox" hidden></div>'; s.after(w);
+    const [btn, list] = w.children, label = () => btn.firstChild.textContent = s.options[s.selectedIndex]?.text || '';
+    [...s.options].forEach((o, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = o.text; b.onclick = () => { list.hidden = true; if (s.selectedIndex === i) return; s.selectedIndex = i; label(); s.dispatchEvent(new Event('change', {bubbles:true})); }; list.appendChild(b); });
+    btn.onclick = () => { const show = list.hidden; $$('.dd .list').forEach(l => l.hidden = true); [...list.children].forEach((b, i) => b.classList.toggle('on', i === s.selectedIndex)); list.hidden = !show; };
+    s.addEventListener('refresh', label); label();
+  });
+}
+document.addEventListener('click', e => { if (!e.target.closest('.dd')) $$('.dd .list').forEach(l => l.hidden = true); });
 function draw(){
   if (!D) return;
   $('#app').innerHTML = nav() + ({tickets, answers, templates, more}[page])();
   if (page === 'tickets') list();
   if (page === 'answers') filterKb();
+  dress();
 }
 
 /* ---------- tickets ---------- */
@@ -144,15 +160,16 @@ function tickets(){
   const T = D.tickets, week = Date.now() - 7*86400000;
   const counts = T.reduce((o,t) => (o[t.topic] = (o[t.topic]||0) + 1, o), {}), top = Object.entries(counts).sort((a,b) => b[1]-a[1])[0];
   return `<div class="stats"><div><b>${T.filter(t => day(t.ts) === day(Date.now())).length}</b>new today</div><div><b>${T.filter(t => t.status !== 'DONE').length}</b>unfinished</div><div><b>${T.filter(t => t.done > week).length}</b>done in 7 days</div>${top ? `<div class="wide">Top topic: ${esc(top[0])} (${top[1]})</div>` : ''}</div>
-  <div class="bar">${STATUSES.map(s => `<button class="btn ${tab===s?'p':'o'} sm" data-tab="${s}">${TAB_NAMES[s]} (${T.filter(t => t.status===s).length})</button>`).join('')}</div>
+  <div class="bar"><button class="btn ${tab==='URGENT'?'p':'o'} sm" data-tab="URGENT">⚠️ Urgent (${T.filter(urgent).length})</button>${STATUSES.map(s => `<button class="btn ${tab===s?'p':'o'} sm" data-tab="${s}">${TAB_NAMES[s]} (${T.filter(t => t.status===s).length})</button>`).join('')}</div>
   <div class="f"><select id="topic" aria-label="Topic filter"><option value="">All topics</option>${[...new Set(T.map(t => t.topic))].map(x => `<option${x===topic?' selected':''}>${esc(x)}</option>`).join('')}</select></div>
   <div class="f"><input type="text" id="q" placeholder="Search name, email or ticket no." value="${esc(q)}"></div><div id="list"></div>`;
 }
 function list(){
   const k = q.trim().toLowerCase();
-  const rows = D.tickets.filter(t => (k ? [t.no,t.name,t.email,t.ref].join(' ').toLowerCase().includes(k) : t.status === tab) && (!topic || t.topic === topic))
+  const rows = D.tickets.filter(t => (k ? [t.no,t.name,t.email,t.ref].join(' ').toLowerCase().includes(k) : tab === 'URGENT' ? urgent(t) : t.status === tab) && (!topic || t.topic === topic))
     .sort((a,b) => urgent(b) - urgent(a) || (a.status === 'DONE' ? b.ts - a.ts : a.ts - b.ts));
   $('#list').innerHTML = rows.map(card).join('') || '<section class="sec">Nothing here. 🎉</section>';
+  dress();
 }
 function draftFor(t){
   if (drafts[t.no] === undefined) { const x = D.templates.find(r => r[0] === (SUGGEST[t.topic] || 'General reply')) || D.templates[0]; drafts[t.no] = x ? fill(x[1], t) : ''; }
@@ -166,25 +183,76 @@ function card(t){
     <div>${esc(t.date)}${t.ref?' · Ref: '+esc(t.ref):''}</div><div>${esc(t.email)}</div><div class="pre">${esc(t.message)}</div>
     <div>${String(t.files||'').split('\n').filter(u => /^https:\/\//.test(u)).map((u,n) => `<a href="${esc(u)}" target="_blank" rel="noopener">File ${n+1}</a>`).join(' · ')}</div>
     ${t.chat?`<details><summary>Chat before ticket</summary><div class="pre">${esc(t.chat)}</div></details>`:''}
+    ${earlier(t)}
     <select class="tp" aria-label="Reply template">${D.templates.map((x,n) => `<option value="${n}"${x[0]===sug?' selected':''}>${esc(x[0])}</option>`).join('')}</select>
     <textarea class="body" rows="8" aria-label="Reply">${esc(draftFor(t))}</textarea>
-    <div class="bar"><button class="btn o sm" data-a="ai">✨ Draft with AI</button><button class="btn p sm" data-a="mail">Open in email</button><button class="btn o sm" data-a="all">Copy all</button></div>
+    <div class="bar"><button class="btn o sm" data-a="ai">✨ Draft with AI</button><button class="btn p sm" data-a="design">💌 Copy designed email</button></div>
+    <div class="bar"><button class="btn o sm" data-a="mail">Open in email (plain)</button><button class="btn o sm" data-a="all">Copy all</button><button class="btn o sm" data-a="keep">➕ Save as answer</button></div>
     <div class="bar"><button class="btn o sm" data-a="email">Copy email</button><button class="btn o sm" data-a="subj">Copy subject</button><button class="btn o sm" data-a="copy">Copy reply</button></div>
     <select class="st" aria-label="Status">${STATUSES.map(s => `<option${s===t.status?' selected':''}>${s}</option>`).join('')}</select>
     <textarea class="nt" rows="2" placeholder="Your private notes">${esc(noteText[t.no] ?? t.notes)}</textarea>
     <div class="bar"><button class="btn o sm" data-a="note">Save note</button><button class="btn o sm" data-a="del">🗑️ Delete</button></div></details>`;
 }
+function earlier(t){
+  const list = D.tickets.filter(x => x !== t && x.email.toLowerCase() === t.email.toLowerCase()).slice(0, 10);
+  return list.length ? `<details><summary>Earlier tickets from this email (${list.length})</summary>${list.map(x => `<div class="pre"><b>${esc(x.no)}</b> · ${esc(x.date)} · ${esc(x.topic)} · ${esc(x.status)}\n${esc(String(x.message).slice(0, 200))}</div>`).join('')}</details>` : '';
+}
+/* the reply without its greeting and sign-off, because the designed email has its own */
+const bare = s => String(s).trim().replace(/^(hi|hello|annyeong|dear)\b[^\n]*,\s*\n+/i, '').replace(/\n+\s*(best regards|thank you|thanks|regards)?[,!.]?\s*\n?\s*hanul services\s*$/i, '').trim();
+const br = s => esc(s).replace(/\n/g, '<br>');
+const headRow = t => '<div style="margin:22px 0 8px;font-size:13px;font-weight:bold;letter-spacing:.6px;color:#1d75bd;border-left:4px solid #27a9e1;padding-left:8px">' + t + '</div>';
+function designed(t, reply){
+  const n = String(t.files || '').split('\n').filter(Boolean).length;
+  const html = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f1f2f2" style="width:100%;background:#f1f2f2;font-family:Arial,Helvetica,sans-serif"><tr><td align="center" style="padding:24px 12px">'
+    + '<table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:600px;background:#ffffff;border:1px solid #c7eafb;border-radius:14px;border-collapse:separate;border-spacing:0"><tr><td align="left" style="padding:22px 24px;color:#231f20;font-size:14px;line-height:1.55;word-break:break-word">'
+    + '<p>Hi <b>' + esc(t.name) + '</b>,</p><p>Thank you for messaging Hanul Services. Here\'s our answer.</p>'
+    + headRow('YOUR QUESTION') + '<p style="margin:0 0 6px">Topic: <b>' + esc(t.topic) + '</b></p><div>' + br(t.message) + '</div>' + (n ? '<p style="color:#58595b">Files received: ' + n + '</p>' : '')
+    + headRow('OUR ANSWER') + '<div>' + br(reply) + '</div>'
+    + '<p style="margin-top:22px">If you have more questions, just reply to this email 😊<br><b>Thank you!</b></p>'
+    + '<p style="text-align:center;margin:22px 0 4px"><a href="https://help.hanulservices.com/" style="display:inline-block;background:#27a9e1;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 28px;border-radius:8px">Talk With Us</a></p></td></tr>'
+    + '<tr><td align="center" bgcolor="#eaf6fd" style="background:#eaf6fd;padding:12px 24px;font-size:12px;color:#58595b">Ticket No. <b style="color:#1d75bd">' + esc(t.no) + '</b></td></tr></table></td></tr></table>';
+  const text = 'Hi ' + t.name + ',\n\nThank you for messaging Hanul Services. Here\'s our answer.\n\nYOUR QUESTION (' + t.topic + ')\n' + t.message + (n ? '\nFiles received: ' + n : '') + '\n\nOUR ANSWER\n' + reply + '\n\nIf you have more questions, just reply to this email 😊\nThank you!\nTicket No. ' + t.no;
+  return {html, text};
+}
+function copyRich(m){
+  if (navigator.clipboard && window.ClipboardItem) return navigator.clipboard.write([new ClipboardItem({'text/html': new Blob([m.html], {type:'text/html'}), 'text/plain': new Blob([m.text], {type:'text/plain'})})]);
+  return Promise.reject(new Error('not supported'));
+}
+/* one question with up to two choices */
+function pickOne(message, choices){
+  return new Promise(done => {
+    const d = document.createElement('div'); d.className = 'ov'; d.innerHTML = '<div class="modal"><b></b></div>';
+    const m = d.firstChild; m.firstChild.textContent = message;
+    [...choices, ['', 'Not now']].forEach(([value, text], i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + (i ? 'o' : 'p'); b.textContent = text; b.onclick = () => { d.remove(); done(value); }; m.appendChild(b); });
+    document.body.appendChild(d);
+  });
+}
 async function setStatus(t, status){ await api({action:'adminSet', no:t.no, status}); t.status = status; t.done = status === 'DONE' ? Date.now() : 0; const y = scrollY; draw(); scrollTo(0,y); }
 async function ticketAction(b){
   const c = b.closest('.card'), t = D.tickets.find(x => x.no === c.dataset.no), a = b.dataset.a;
-  const body = c.querySelector('.body').value, subject = 'Re: your message [' + t.no + ']';
-  const waiting = async () => { if (t.status !== 'WAITING FOR CLIENT' && t.status !== 'DONE' && await ask('Mark as waiting for client?', 'Yes, mark it')) await setStatus(t, 'WAITING FOR CLIENT'); };
+  const body = c.querySelector('.body').value, subject = 'Re: your question [' + t.no + '] | Hanul Services';
+  const after = async () => {
+    if (t.status === 'DONE') return;
+    const next = await pickOne('Update this ticket?', [['DONE', 'Mark as done'], ...(t.status === 'WAITING FOR CLIENT' ? [] : [['WAITING FOR CLIENT', 'Waiting for client']])]);
+    if (next) await setStatus(t, next);
+  };
   try {
     if (a === 'email') return copy(b, t.email);
     if (a === 'subj') return copy(b, subject);
-    if (a === 'copy') { await copy(b, body); return waiting(); }
-    if (a === 'all') { await copy(b, 'To: ' + t.email + '\nSubject: ' + subject + '\n\n' + body); return waiting(); }
-    if (a === 'mail') { location.href = 'mailto:' + encodeURIComponent(t.email).replace('%40','@') + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body); setTimeout(waiting, 800); return; }
+    if (a === 'copy') { await copy(b, body); return after(); }
+    if (a === 'design') {
+      try { await copyRich(designed(t, bare(body))); } catch(x) { return toast(b, 'This browser cannot copy the design'); }
+      if (await ask('Designed email copied. Open your email app, then paste it into the message?', 'Open email')) location.href = 'mailto:' + encodeURIComponent(t.email).replace('%40','@') + '?subject=' + encodeURIComponent(subject);
+      return after();
+    }
+    if (a === 'keep') {
+      const map = {'Payment & Billing':'Paying Hanul', 'Purchasing (PasaBUY)':'Purchasing', 'Ticketing Assistance':'Ticketing', 'Air Cargo':'Air Cargo', 'Sea Cargo':'Sea Cargo', 'Money Transfer':'Money Transfer', 'Direct Order':'Direct Order'};
+      D.kb.unshift(Object.assign([map[t.topic] || 'General', String(t.message).split('\n')[0].slice(0, 120), bare(body).replaceAll(t.name, '').replaceAll(t.no, 'your ticket'), 'From ticket ' + t.no], {open:true}));
+      dirty.kb = 1; kbq = ''; kbt = ''; page = 'answers'; draw(); scrollTo(0, 0);
+      return ask('Added as a draft answer. Remove any personal details, then tap Save answers.', 'OK');
+    }
+    if (a === 'all') { await copy(b, 'To: ' + t.email + '\nSubject: ' + subject + '\n\n' + body); return after(); }
+    if (a === 'mail') { location.href = 'mailto:' + encodeURIComponent(t.email).replace('%40','@') + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body); setTimeout(after, 800); return; }
     if (a === 'note') { const v = c.querySelector('.nt').value; await api({action:'adminSet', no:t.no, notes:v}); t.notes = v; return toast(b, 'Saved ✓'); }
     if (a === 'ai') { b.disabled = true; b.textContent = 'Writing…';
       const r = await api({action:'adminDraft', no:t.no}); drafts[t.no] = fill(r.text, t); c.querySelector('.body').value = drafts[t.no]; b.disabled = false; b.textContent = '✨ Draft with AI'; return; }
@@ -200,13 +268,14 @@ function answers(){
   <h3>Questions the AI passed to you</h3>${D.unanswered.map((u,i) => `<div class="card"><div>${esc(u.q)}</div><div class="bar"><button class="btn p sm" data-u="add" data-i="${i}">Add answer</button><button class="btn o sm" data-u="drop" data-i="${i}">Dismiss</button></div></div>`).join('') || '<div class="card">None. 🎉</div>'}
   <details class="card"><summary>👎 Answers marked not helpful (${D.bad.length})</summary>${D.bad.map(x => `<div class="pre"><b>${esc(x.q)}</b>\n${esc(x.a)}</div>`).join('') || '<div>None.</div>'}</details>
   <h3>Help page answers (${D.kb.length})</h3><div class="bar"><button class="btn o sm" data-kb="new">+ New answer</button><button class="btn p sm" data-kb="save">Save answers</button></div>
+  <div class="f"><select id="kbt" aria-label="Answer topic"><option value="">All topics</option>${[...new Set(D.kb.map(r => r[0]).filter(Boolean))].sort().map(x => `<option${x===kbt?' selected':''}>${esc(x)}</option>`).join('')}</select></div>
   <div class="f"><input type="text" id="kbq" placeholder="Search answers and your notes" value="${esc(kbq)}"></div>
   <div id="kb">${D.kb.map((r,i) => `<details class="card kbc" data-i="${i}"${r.open?' open':''}><summary><b>${esc(r[1]||'New question')}</b><div>${esc(r[0])}</div></summary>
     <input type="text" data-k="0" value="${esc(r[0])}" placeholder="Topic, e.g. Air Cargo"><input type="text" data-k="1" value="${esc(r[1])}" placeholder="Question"><textarea data-k="2" rows="5" placeholder="Answer">${esc(r[2])}</textarea>
     <textarea data-k="3" rows="3" placeholder="My note: only you see this" style="background:var(--warn);border-color:var(--warn-b)">${esc(r[3]||'')}</textarea>
     <div class="bar"><button class="btn p sm" data-kb="copy">📋 Copy answer</button><button class="btn o sm" data-kb="del">Remove</button></div></details>`).join('')}</div>`;
 }
-function filterKb(){ const k = kbq.trim().toLowerCase(); $$('.kbc').forEach(c => c.hidden = !!k && !D.kb[c.dataset.i].slice(0,4).join(' ').toLowerCase().includes(k)); }
+function filterKb(){ const k = kbq.trim().toLowerCase(); $$('.kbc').forEach(c => c.hidden = (!!kbt && D.kb[c.dataset.i][0] !== kbt) || (!!k && !D.kb[c.dataset.i].slice(0,4).join(' ').toLowerCase().includes(k))); }
 function templates(){
   return `<p>Use {name} and {ticket} where you want them filled in.</p><div class="bar"><button class="btn o sm" data-tpl="new">+ New template</button><button class="btn p sm" data-tpl="save">Save templates</button></div>
   ${D.templates.map((r,i) => `<div class="card tpl" data-i="${i}"><input type="text" data-k="0" value="${esc(r[0])}" placeholder="Title"><textarea data-k="1" rows="7" placeholder="Reply text">${esc(r[1])}</textarea><div class="bar"><button class="btn o sm" data-tpl="del">Remove</button></div></div>`).join('')}`;
@@ -217,7 +286,7 @@ function more(){
     <label class="chk"><input type="checkbox" id="hol"${N.closed?' checked':''}><span>Closed today (holiday). Turns off by itself tomorrow.</span></label><button class="btn p sm" data-go="ann" style="margin-top:10px">Save</button></div>
     <div class="card"><b>Shortcuts</b><div class="bar">${LINKS.map(l => `<a class="btn o sm" href="${l[1]}" target="_blank" rel="noopener">${l[0]}</a>`).join('')}</div></div>
     <div class="card"><b>Add to your home screen</b><div>Open this page in Chrome, tap ⋮, then "Add to Home screen".</div></div>
-    <div class="bar"><button class="btn o sm" data-go="reload">↻ Refresh data</button><button class="btn o sm" data-go="out">Sign out</button></div>`;
+    <div class="bar"><button class="btn o sm" data-go="reload">↻ Refresh data</button><button class="btn o sm" data-go="out">Sign out</button><button class="btn o sm" data-go="outall">Sign out all devices</button></div>`;
 }
 
 document.addEventListener('toggle', e => {
@@ -238,9 +307,10 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', async e => {
   if (e.target.id === 'topic') { topic = e.target.value; return list(); }
+  if (e.target.id === 'kbt') { kbt = e.target.value; return filterKb(); }
   const c = e.target.closest('.card[data-no]'); if (!c) return; const t = D.tickets.find(x => x.no === c.dataset.no);
   if (e.target.classList.contains('tp')) { drafts[t.no] = fill(D.templates[e.target.value][1], t); c.querySelector('.body').value = drafts[t.no]; }
-  if (e.target.classList.contains('st')) { try { await setStatus(t, e.target.value); } catch(x) { e.target.value = t.status; } }
+  if (e.target.classList.contains('st')) { try { await setStatus(t, e.target.value); } catch(x) { e.target.value = t.status; e.target.dispatchEvent(new Event('refresh')); } }
 });
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b || b.closest('.ov')) return; const d = b.dataset;
@@ -251,6 +321,7 @@ document.addEventListener('click', async e => {
   try {
     if (d.go === 'reload') return load();
     if (d.go === 'out') { try { await api({action:'adminSignOut'}); } catch(x){} TOKEN = ''; D = null; keep(); return login(); }
+    if (d.go === 'outall') { if (!await ask('Sign out every phone and computer, including this one?', 'Sign out all')) return; await api({action:'adminSignOutAll'}); TOKEN = ''; D = null; keep(); return login(); }
     if (d.go === 'ann') { D.notice = (await api({action:'adminNotice', text:$('#ann').value, closed:$('#hol').checked})).notice; return toast(b, 'Saved ✓'); }
     if (d.go === 'ask') { b.disabled = true; b.textContent = 'Writing…';
       try { const r = await api({action:'adminAsk', text:asked.text}); asked.reply = r.reply; asked.why = r.why; const y = scrollY; draw(); scrollTo(0,y); }
