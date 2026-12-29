@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- VERSION: V1m. Help desk admin. Pairs with CSTalkCode_V1m.gs. Rename to admin.html when uploading. -->
+<!-- VERSION: V1o. Help desk admin. Pairs with CSTalkCode_V1o.gs. Rename to admin.html when uploading. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -173,12 +173,13 @@ function list(){
   dress();
 }
 function draftFor(t){
-  if (drafts[t.no] === undefined) { const x = D.templates.find(r => r[0] === (SUGGEST[t.topic] || 'General reply')) || D.templates[0]; drafts[t.no] = x ? fill(x[1], t) : ''; }
+  if (drafts[t.no] === undefined) { const x = D.templates.find(r => r[0] === sugFor(t)) || D.templates[0]; drafts[t.no] = x ? fill(x[1], t) : ''; }
   return drafts[t.no];
 }
+const sugFor = t => t.topic === 'Damaged/Missing Item' && String(t.files || '').trim() ? 'Photos received (damaged or missing)' : SUGGEST[t.topic] || 'General reply';
 const fill = (text, t) => String(text).replaceAll('{name}', t.name).replaceAll('{ticket}', t.no);
 function card(t){
-  const sug = SUGGEST[t.topic] || 'General reply';
+  const sug = sugFor(t);
   return `<details class="card${urgent(t)?' urgent':''}" data-no="${esc(t.no)}"${open.has(t.no)?' open':''}>
     <summary><div class="hd"><b>${esc(t.name)}</b><span class="tag">${urgent(t)?'⚠️ ':''}${t.status==='DONE'?'Done':'Received '+ago(t.ts)+' ago'}</span></div><div>${esc(t.topic)} · ${esc(t.no)}</div></summary>
     <div>${esc(t.date)}${t.ref?' · Ref: '+esc(t.ref):''}</div><div>${esc(t.email)}</div><div class="pre">${esc(t.message)}</div>
@@ -266,6 +267,7 @@ async function ticketAction(b){
 }
 
 /* ---------- answers ---------- */
+function showNew(){ const c = $('.kbc'); if (!c) return; c.scrollIntoView({block:'center'}); c.querySelector('[data-k="1"]').focus({preventScroll:true}); }
 function answers(){
   return `<div class="card"><b>✨ Ask AI for a reply</b><div>The AI writes a draft from your saved answers and notes. Nothing is sent to the client.</div><textarea id="askIn" rows="3" maxlength="2000" placeholder="Paste the client's message here">${esc(asked.text)}</textarea><div class="bar"><button class="btn p sm" data-go="ask">Suggest reply</button></div>
   ${asked.reply ? `<textarea id="askOut" rows="7" aria-label="Suggested reply">${esc(asked.reply)}</textarea><div class="bar"><button class="btn o sm" data-go="askcopy">📋 Copy reply</button></div><div class="pre"><b>For you only</b>\n${esc(asked.why)}</div>` : ''}</div>
@@ -333,15 +335,15 @@ document.addEventListener('click', async e => {
       b.disabled = false; return; }
     if (d.go === 'askcopy') return copy(b, asked.reply);
     if (d.kb === 'copy') return copy(b, D.kb[b.closest('.kbc').dataset.i][2]);
-    if (d.kb === 'new') { kbq = ''; D.kb.unshift(Object.assign(['', '', '', ''], {open:true})); dirty.kb = 1; return draw(); }
+    if (d.kb === 'new') { kbq = ''; kbt = ''; D.kb.unshift(Object.assign(['', '', '', ''], {open:true})); dirty.kb = 1; draw(); return showNew(); }
     if (d.kb === 'del') { if (await ask('Remove this answer? Tap Save answers after.', 'Remove')) { D.kb.splice(b.closest('.kbc').dataset.i, 1); dirty.kb = 1; draw(); } return; }
     if (d.kb === 'save') { if (D.kb.some(r => !r[1].trim() || !r[2].trim())) return toast(b, 'Every answer needs a question and a reply'); await api({action:'adminKB', list:D.kb.map(r => r.slice(0,4))}); dirty.kb = 0; return toast(b, 'Saved ✓'); }
     if (d.tpl === 'new') { D.templates.unshift(['', '']); dirty.tpl = 1; return draw(); }
     if (d.tpl === 'del') { if (await ask('Remove this template? Tap Save templates after.', 'Remove')) { D.templates.splice(b.closest('.tpl').dataset.i, 1); dirty.tpl = 1; draw(); } return; }
     if (d.tpl === 'save') { if (D.templates.some(r => !String(r[0]).trim() || !String(r[1]).trim())) return toast(b, 'Every template needs a title and a reply text'); await api({action:'adminTemplates', list:D.templates}); dirty.tpl = 0; return toast(b, 'Saved ✓'); }
     if (d.u) { const u = D.unanswered[d.i];
-      if (d.u === 'add') { kbq = ''; D.kb.unshift(Object.assign([u.topic || 'General', u.q, '', ''], {open:true})); dirty.kb = 1; }
-      await api({action:'adminUnanswered', q:u.q}); D.unanswered = D.unanswered.filter(x => x.q !== u.q); return draw(); }
+      if (d.u === 'add') { kbq = ''; kbt = ''; D.kb.unshift(Object.assign([u.topic || 'General', u.q, '', ''], {open:true})); dirty.kb = 1; }
+      await api({action:'adminUnanswered', q:u.q}); D.unanswered = D.unanswered.filter(x => x.q !== u.q); draw(); if (d.u === 'add') showNew(); return; }
   } catch(x) { toast(b, x.message); }
 });
 /* new-ticket check, every 3 minutes while the page is open */
