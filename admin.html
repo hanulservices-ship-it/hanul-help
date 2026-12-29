@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- VERSION: V1o. Help desk admin. Pairs with CSTalkCode_V1o.gs. Rename to admin.html when uploading. -->
+<!-- VERSION: V1p. Help desk admin. Pairs with CSTalkCode_V1p.gs. Rename to admin.html when uploading. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
@@ -77,6 +77,7 @@ textarea#tMsg{min-height:130px;resize:vertical}
 h3{margin:18px 0 8px;font-size:16px}a.btn{display:inline-block}
 .dd{position:relative;margin-top:8px}.f .dd{margin-top:0}.dd>button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;font:inherit;font-size:16px;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--text);text-align:left;cursor:pointer}.dd>button::after{content:"⌄";color:var(--blue);font-weight:700;line-height:.6}
 .dd .list{position:absolute;left:0;right:0;z-index:25;margin-top:4px;max-height:260px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.14)}.dd .list button{display:block;width:100%;text-align:left;font:inherit;font-size:14.5px;padding:10px 14px;border:0;background:#fff;color:var(--text);cursor:pointer}.dd .list button:hover,.dd .list button.on{background:var(--pale)}
+#note{position:fixed;left:14px;right:14px;bottom:18px;max-width:520px;margin:0 auto;z-index:60;background:#15803d;color:#fff;font-weight:600;font-size:14px;text-align:center;padding:13px 16px;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.2)}#note.wait{background:#1d75bd}#note.bad{background:#dc2626}.saving [data-kb=save],.saving [data-tpl=save],.saving [data-a=note],.saving [data-go=ann]{pointer-events:none;opacity:.6}
 </style>
 </head>
 <body>
@@ -96,7 +97,22 @@ let TOKEN = '', D = null, page = 'tickets', tab = 'NEW', topic = '', q = '', kbq
 const open = new Set(), drafts = {}, noteText = {};
 try { TOKEN = localStorage.getItem('hanul_help_admin') || ''; } catch(e){}
 const keep = () => { try { TOKEN ? localStorage.setItem('hanul_help_admin', TOKEN) : localStorage.removeItem('hanul_help_admin'); } catch(e){} };
+const SAVES = {adminSet:'Saved ✓', adminKB:'Saved ✓ Your answers are now on the help page.', adminTemplates:'Saved ✓ Your reply templates are updated.', adminNotice:'Saved ✓ The help page is updated.', adminDelete:'Ticket deleted ✓', adminUnanswered:'Saved ✓', adminSignOutAll:'Signed out on all devices ✓'};
+let noteTimer;
+function note(message, kind){
+  let n = $('#note'); if (!n) { n = document.createElement('div'); n.id = 'note'; n.setAttribute('role', 'status'); document.body.appendChild(n); }
+  n.textContent = message; n.className = kind || ''; n.hidden = false; document.body.classList.toggle('saving', kind === 'wait');
+  clearTimeout(noteTimer); if (kind !== 'wait') noteTimer = setTimeout(() => n.hidden = true, kind === 'bad' ? 6000 : 3500);
+}
+/* every change shows Saving, then Saved or Not saved */
 async function api(body){
+  const done = SAVES[body.action];
+  if (!done) return send(body);
+  note('Saving… please wait', 'wait');
+  try { const j = await send(body); note(done); return j; }
+  catch(e) { note('Not saved: ' + e.message + '. Please try again.', 'bad'); throw e; }
+}
+async function send(body){
   const r = await fetch(SUBMIT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({token:TOKEN, ...body})});
   const j = await r.json();
   if (!j.ok) { if (j.code === 'auth') { TOKEN = ''; keep(); login(); } throw new Error(j.error); }
@@ -147,12 +163,19 @@ function dress(){
   });
 }
 document.addEventListener('click', e => { if (!e.target.closest('.dd')) $$('.dd .list').forEach(l => l.hidden = true); });
+const redraw = () => { const y = scrollY; draw(); scrollTo(0, y); };
+/* the save button says so while there are unsaved edits */
+function mark(){
+  const k = $('[data-kb=save]'), t = $('[data-tpl=save]');
+  if (k) k.textContent = dirty.kb ? 'Save answers (not saved yet)' : 'Save answers';
+  if (t) t.textContent = dirty.tpl ? 'Save templates (not saved yet)' : 'Save templates';
+}
 function draw(){
   if (!D) return;
   $('#app').innerHTML = nav() + ({tickets, answers, templates, more}[page])();
   if (page === 'tickets') list();
   if (page === 'answers') filterKb();
-  dress();
+  dress(); mark();
 }
 
 /* ---------- tickets ---------- */
@@ -305,8 +328,8 @@ document.addEventListener('input', e => {
   if (el.id === 'askOut') { asked.reply = el.value; return; }
   if (el.id === 'q') { q = el.value; return list(); }
   if (el.id === 'kbq') { kbq = el.value; return filterKb(); }
-  const k = el.closest('.kbc'); if (k) { D.kb[k.dataset.i][el.dataset.k] = el.value; dirty.kb = 1; return; }
-  const tp = el.closest('.tpl'); if (tp) { D.templates[tp.dataset.i][el.dataset.k] = el.value; dirty.tpl = 1; return; }
+  const k = el.closest('.kbc'); if (k) { D.kb[k.dataset.i][el.dataset.k] = el.value; dirty.kb = 1; return mark(); }
+  const tp = el.closest('.tpl'); if (tp) { D.templates[tp.dataset.i][el.dataset.k] = el.value; dirty.tpl = 1; return mark(); }
   const c = el.closest('.card[data-no]'); if (!c) return;
   if (el.classList.contains('body')) drafts[c.dataset.no] = el.value;
   if (el.classList.contains('nt')) noteText[c.dataset.no] = el.value;
@@ -325,7 +348,7 @@ document.addEventListener('click', async e => {
   if (d.tab) { tab = d.tab; q = ''; return draw(); }
   if (d.a) return ticketAction(b);
   try {
-    if (d.go === 'reload') return load();
+    if (d.go === 'reload') { note('Refreshing…', 'wait'); await load(); return note('Data refreshed ✓'); }
     if (d.go === 'out') { try { await api({action:'adminSignOut'}); } catch(x){} TOKEN = ''; D = null; keep(); return login(); }
     if (d.go === 'outall') { if (!await ask('Sign out every phone and computer, including this one?', 'Sign out all')) return; await api({action:'adminSignOutAll'}); TOKEN = ''; D = null; keep(); return login(); }
     if (d.go === 'ann') { D.notice = (await api({action:'adminNotice', text:$('#ann').value, closed:$('#hol').checked})).notice; return toast(b, 'Saved ✓'); }
@@ -337,15 +360,16 @@ document.addEventListener('click', async e => {
     if (d.kb === 'copy') return copy(b, D.kb[b.closest('.kbc').dataset.i][2]);
     if (d.kb === 'new') { kbq = ''; kbt = ''; D.kb.unshift(Object.assign(['', '', '', ''], {open:true})); dirty.kb = 1; draw(); return showNew(); }
     if (d.kb === 'del') { if (await ask('Remove this answer? Tap Save answers after.', 'Remove')) { D.kb.splice(b.closest('.kbc').dataset.i, 1); dirty.kb = 1; draw(); } return; }
-    if (d.kb === 'save') { if (D.kb.some(r => !r[1].trim() || !r[2].trim())) return toast(b, 'Every answer needs a question and a reply'); await api({action:'adminKB', list:D.kb.map(r => r.slice(0,4))}); dirty.kb = 0; return toast(b, 'Saved ✓'); }
+    if (d.kb === 'save') { if (D.kb.some(r => !r[1].trim() || !r[2].trim())) return toast(b, 'Every answer needs a question and a reply'); await api({action:'adminKB', list:D.kb.map(r => r.slice(0,4))}); dirty.kb = 0; D.kb.forEach(r => r.open = false); return redraw(); }
     if (d.tpl === 'new') { D.templates.unshift(['', '']); dirty.tpl = 1; return draw(); }
     if (d.tpl === 'del') { if (await ask('Remove this template? Tap Save templates after.', 'Remove')) { D.templates.splice(b.closest('.tpl').dataset.i, 1); dirty.tpl = 1; draw(); } return; }
-    if (d.tpl === 'save') { if (D.templates.some(r => !String(r[0]).trim() || !String(r[1]).trim())) return toast(b, 'Every template needs a title and a reply text'); await api({action:'adminTemplates', list:D.templates}); dirty.tpl = 0; return toast(b, 'Saved ✓'); }
+    if (d.tpl === 'save') { if (D.templates.some(r => !String(r[0]).trim() || !String(r[1]).trim())) return toast(b, 'Every template needs a title and a reply text'); await api({action:'adminTemplates', list:D.templates}); dirty.tpl = 0; return redraw(); }
     if (d.u) { const u = D.unanswered[d.i];
       if (d.u === 'add') { kbq = ''; kbt = ''; D.kb.unshift(Object.assign([u.topic || 'General', u.q, '', ''], {open:true})); dirty.kb = 1; }
       await api({action:'adminUnanswered', q:u.q}); D.unanswered = D.unanswered.filter(x => x.q !== u.q); draw(); if (d.u === 'add') showNew(); return; }
   } catch(x) { toast(b, x.message); }
 });
+window.addEventListener('beforeunload', e => { if (dirty.kb || dirty.tpl) { e.preventDefault(); e.returnValue = ''; } });
 /* new-ticket check, every 3 minutes while the page is open */
 setInterval(async () => {
   if (!TOKEN || !D || document.hidden) return;
